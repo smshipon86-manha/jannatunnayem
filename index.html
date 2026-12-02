@@ -99,6 +99,8 @@ body:not(.adm) #nav .nh{display:none}
 .rc{max-width:520px;margin:0 auto;background:var(--card)}
 @media print{body *{visibility:hidden}#rprint,#rprint *{visibility:visible}#rprint{position:absolute;left:0;top:0;width:100%;padding:20px;border:0}}
 
+.plot-groups{display:grid;gap:12px}.plot-group{border:1px solid var(--bd);border-radius:10px;padding:10px}.plot-group h3{margin:0 0 8px;font-size:14px}.plot-chips{display:flex;flex-wrap:wrap;gap:7px}.plot-chip{border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:12px;background:var(--bg)}.plot-chip b{display:block;font-size:13px}.plot-chip.available{border-color:#278452}.plot-chip.reserved{border-color:#c58a18}.plot-chip.occupied{border-color:#b3261e}.plot-chip.maintenance{border-style:dashed}
+textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;resize:vertical}
 .hl td{background:#fff3c4 !important}
 @media(prefers-color-scheme:dark){.hl td{background:#5b4a00 !important}}
 .pgn{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px;flex-wrap:wrap;font-size:14px}
@@ -116,7 +118,30 @@ body:not(.adm) #nav .nh{display:none}
  <input id="q" placeholder="নাম, পিতা/স্বামীর নাম বা প্লট / কবর নম্বর লিখুন…">
  <p class="mu" id="qc"></p><div class="wrap"><table id="qt"></table></div></div></section>
 
-<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table id="dpub"></table></div></div></section>
+<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table id="dpub"></table></div></div>
+ <div class="card admin-only"><h3>দান রসিদ ও ইতিহাস</h3><p class="mu" id="donHistSummary"></p><div class="wrap"><table id="donHistTable"></table></div></div>
+</section>
+
+<section class="pg" id="plots">
+ <div class="card"><h2>🪦 প্লট ব্যবস্থাপনা</h2><p class="mu">প্লট নম্বর, ব্লক ও সারি অনুযায়ী রেজিস্টার। কোনো দাফনের প্লট নম্বরের সঙ্গে মিললে সেটি স্বয়ংক্রিয়ভাবে ব্যবহৃত হিসেবে দেখাবে।</p>
+  <div class="grid" id="plotStats"></div>
+  <div id="plotSetupWarning" class="note" style="display:none;margin-top:10px"></div>
+ </div>
+ <div class="card"><h3>নতুন প্লট যোগ করুন</h3><form id="plotForm">
+  <input id="plotNo" placeholder="প্লট নম্বর (যেমন A-01)" required maxlength="40">
+  <input id="plotBlock" placeholder="ব্লক / এলাকা (যেমন A)">
+  <input id="plotRow" placeholder="সারি / Row (যেমন 01)">
+  <input id="plotSize" type="number" min="0" step="0.01" placeholder="আয়তন (ঐচ্ছিক)">
+  <select id="plotStatus"><option value="available">খালি</option><option value="reserved">সংরক্ষিত</option><option value="maintenance">রক্ষণাবেক্ষণ</option></select>
+  <input id="plotReservedFor" placeholder="কার জন্য সংরক্ষিত (ব্যক্তিগত)">
+  <input id="plotReservedMobile" placeholder="মোবাইল (ব্যক্তিগত)" inputmode="numeric">
+  <input id="plotReservedMemberId" placeholder="সদস্য ID (ঐচ্ছিক, ব্যক্তিগত)">
+  <textarea id="plotNote" rows="2" placeholder="ব্যক্তিগত নোট (ঐচ্ছিক)"></textarea>
+  <button class="b">প্লট সংরক্ষণ</button>
+ </form><p class="mu">Input Admin-এর নতুন প্লট Super Admin অনুমোদনের পর যুক্ত হবে। সংরক্ষিত ব্যক্তির নাম ও মোবাইল পাবলিক ওয়েবসাইটে প্রকাশ হবে না।</p></div>
+ <div class="card"><h3>ব্লক / সারি অনুযায়ী প্লট মানচিত্র</h3><p class="mu">এটি রেজিস্টারের তথ্য থেকে তৈরি একটি schematic view; বাস্তব জমির মাপ বা দিকনির্দেশনা নয়।</p><div id="plotMap" class="plot-groups"></div></div>
+ <div class="card"><h3>প্লট রেজিস্টার</h3><div class="wrap"><table id="plotsTable"></table></div></div>
+</section>
 
 <section class="pg" id="notice">
  <div class="card"><h2>📢 নোটিশ বোর্ড</h2><div id="noticeList"><p class="mu">নোটিশ লোড হচ্ছে…</p></div></div>
@@ -132,7 +157,7 @@ body:not(.adm) #nav .nh{display:none}
 
 <section class="pg" id="com"><div class="card"><h2>ম্যানেজিং কমিটি</h2><div class="cm" id="cml"></div></div></section>
 
-<section class="pg" id="setup"><div class="card"><h2>⚙️ সেটআপ</h2><p class="mu">যে অংশটি ঠিক করতে চান সেটিতে চাপুন।</p><div class="hub"><button class="sup" data-go="setv">🏘 গ্রাম / মহল্লা</button>
+<section class="pg" id="setup"><div class="card"><h2>⚙️ সেটআপ</h2><p class="mu">যে অংশটি ঠিক করতে চান সেটিতে চাপুন।</p><div class="hub"><button class="sup" data-go="setv">🏘 গ্রাম / মহল্লা</button><button data-go="plots">🪦 প্লট রেজিস্টার</button>
  <button class="sup" data-go="set">⚙️ সেটিংস</button><button data-go="setc">🤝 কমিটি সেটআপ</button><button data-go="setd">🎁 দাতা সেটআপ</button><button class="sup" data-go="setb">💾 ব্যাকআপ</button></div></div><div class="card sup"><h3>📅 বছরভিত্তিক সাধারণ সদস্য চাঁদা</h3><form id="feeForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="feeYear" type="number" min="2000" max="2100" placeholder="বছর" required><input id="feeAmount" type="number" min="0" step="any" placeholder="সাধারণ বার্ষিক চাঁদা (৳)" required><button class="b">বছরভিত্তিক ফি সংরক্ষণ</button></form><p class="mu">নির্দিষ্ট সদস্যের amountByYear থাকলে সেটি সাধারণ বছরের ফি-কে অগ্রাধিকার দেবে। সাধারণ বছরের ফি পুরোনো হিসাব পরিবর্তন না করে ভবিষ্যৎ ধার্যে প্রযোজ্য হবে।</p></div><div class="card"><h3>🧾 প্রাথমিক হিসাব ও রসিদ যাচাই</h3><button class="b" id="runAudit">যাচাই রিপোর্ট তৈরি করুন</button><pre id="auditReport" style="white-space:pre-wrap;margin-top:10px"></pre></div><div class="card sup"><h3>🕵️ Audit Log</h3><button class="b" id="loadAuditLogs">সাম্প্রতিক Log দেখুন</button><pre id="auditLogsView" style="white-space:pre-wrap;margin-top:10px"></pre></div></section>
 
 <section class="pg" id="setv"><button class="b bk" data-go="setup">← সেটআপে ফিরুন</button>
@@ -142,7 +167,7 @@ body:not(.adm) #nav .nh{display:none}
  <div class="wrap"><table id="vtb"></table></div></div></section>
 
 <section class="pg" id="set"><button class="b bk" data-go="setup">← সেটআপে ফিরুন</button><div class="card sup"><h2>সেটিংস</h2>
- <form id="sf"><input id="sn" placeholder="কবরস্থানের নাম"><input id="st" type="number" min="0" placeholder="মোট প্লট সংখ্যা"><input id="ss" type="number" min="0" placeholder="সংরক্ষিত/বরাদ্দ প্লট"><input id="so" type="number" placeholder="প্রারম্ভিক ব্যালেন্স (৳)">
+ <p class="mu">Plot Register-এ প্লট যোগ করা থাকলে ড্যাশবোর্ডের মোট/খালি/সংরক্ষিত হিসাব সেখান থেকে স্বয়ংক্রিয়ভাবে হবে; না থাকলে নিচের সংখ্যাগুলো ব্যবহার হবে।</p><form id="sf"><input id="sn" placeholder="কবরস্থানের নাম"><input id="st" type="number" min="0" placeholder="মোট প্লট সংখ্যা"><input id="ss" type="number" min="0" placeholder="সংরক্ষিত/বরাদ্দ প্লট"><input id="so" type="number" placeholder="প্রারম্ভিক ব্যালেন্স (৳)">
   <select id="sfont" title="ফন্ট"><option value="anek">ফন্ট: আধুনিক (Anek Bangla)</option><option value="classic">ফন্ট: ক্লাসিক (Hind Siliguri + Tiro Bangla)</option><option value="serif">ফন্ট: মার্জিত (Noto Serif Bengali)</option><option value="round">ফন্ট: গোলাকার (Baloo Da 2)</option><option value="mina">ফন্ট: হাতের লেখা ধাঁচ (Mina)</option></select><button class="b">সংরক্ষণ</button></form></div>
  
  </section>
@@ -183,7 +208,7 @@ body:not(.adm) #nav .nh{display:none}
   <label class="fl">জন্মতারিখ<input id="gb" type="date"></label>
   <label class="fl">মৃত্যুর তারিখ<input id="gd" type="date" required></label>
   <label class="fl">দাফনের তারিখ<input id="gbur" type="date" required></label>
-  <input id="gl" placeholder="প্লট / কবর নং (যেমন: A-2-15)" required><input id="gad" placeholder="ঠিকানা">
+  <input id="gl" list="plotList" placeholder="প্লট / কবর নং (যেমন: A-2-15)" required><input id="gad" placeholder="ঠিকানা">
   <input id="gq" placeholder="অভিভাবকের নাম"><input id="gm" placeholder="অভিভাবকের মোবাইল নাম্বার" inputmode="numeric">
   <label class="fl">কবরের ছবি<input id="gph" type="file" accept="image/*"></label>
   <button class="b">যোগ করুন</button></form>
@@ -247,6 +272,7 @@ body:not(.adm) #nav .nh{display:none}
  <div class="card"><h2>মাসভিত্তিক রিপোর্ট</h2><div class="wrap"><table id="mt"></table></div></div>
  <div class="card"><h2>খাতভিত্তিক সারাংশ</h2><div class="wrap"><table id="ct"></table></div>
  <br><button class="b" id="csv">CSV ডাউনলোড (লেনদেন)</button></div>
+ <div class="card"><h2>বার্ষিক আর্থিক সারাংশ</h2><p class="mu">অনুমোদিত কালেকশন ও আয়/ব্যয় এন্ট্রি একত্রে দেখানো হয়েছে। একই কালেকশন আবার আলাদা আয় হিসেবে এন্ট্রি করবেন না।</p><div class="wrap"><table id="yt"></table></div></div>
 </section>
 
 </main>
@@ -271,7 +297,7 @@ const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:pe
    গোপন তথ্য (অভিভাবক/মোবাইল) আলাদা <নাম>_private কালেকশনে যায়, যা শুধু অ্যাডমিন পড়তে পারে।
    কবরের বড় ছবি grave_photos কালেকশনে, ছোট থাম্বনেইল graves ডকুমেন্টে থাকে। */
 let me=null;
-const PRIV={graves:["guardian","guardianMobile"],donors:["mobile"],committee:["mobile"]};
+const PRIV={graves:["guardian","guardianMobile"],donors:["mobile"],committee:["mobile"],plots:["reservedFor","reservedMobile","reservedMemberId","note"]};
 const split=(col,o)=>{const pu={},pr={};for(const k in o){if(k=="id")continue;((PRIV[col]||[]).includes(k)?pr:pu)[k]=o[k]}return[pu,pr]};
 async function auditLog(action,col,id,detail={}){if(!me)return;try{await setDoc(doc(collection(db,"auditLogs")),{action,col,id,detail,uid:me.uid,role:me.role||"",name:me.name||"",at:Date.now()})}catch(e){console.warn("audit log failed",e);toast("সতর্কতা: Audit Log সংরক্ষণ হয়নি","warn")}}
 const RAW={
@@ -284,7 +310,7 @@ const RAW={
  async del(col,id){const batch=writeBatch(db);batch.delete(doc(db,col,id));if(PRIV[col])batch.delete(doc(db,col+"_private",id));if(col=="graves")batch.delete(doc(db,"grave_photos",id));await batch.commit();await auditLog("delete",col,id)},
  async setPhoto(id,data){await setDoc(doc(db,"grave_photos",id),{data});await auditLog("photo_update","grave_photos",id,{size:String(data||"").length})},
  async getPhoto(id){const d=await getDoc(doc(db,"grave_photos",id));return d.exists()?d.data().data:""},
- async getCfg(){const d=await getDoc(doc(db,"settings","main"));return d.exists()?d.data():{}},
+ async getCfg(){const d=await getDoc(doc(db,"settings","main"));cfgExists=d.exists();return d.exists()?d.data():{}},
  async setCfg(o){await setDoc(doc(db,"settings","main"),o,{merge:true});await auditLog("settings_update","settings","main",{keys:Object.keys(o||{})})}
 };
 const DB={
@@ -308,10 +334,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tk=n=>"৳ "+Number(n||0).toLocaleString("bn-BD");
 const bn=n=>Number(n||0).toLocaleString("bn-BD");
-let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],cfg={},admin=false;
+let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],plots=[],cfg={},cfgExists=false,admin=false;
 const pub=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["notice","📢 নোটিশ"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["login","🔐 অ্যাডমিন লগইন"]];
-const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
-const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
+const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
+const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 function nav(){
  const list=admin?(me.role=="super"?supNav:adm):pub;
  $("nav").innerHTML=list.map(([k,v])=>k=="_h"?`<div class="nh">${v}</div>`:`<button data-k="${k}">${k=="pend"?"✅ অনুমোদন"+(pend.length?` (${bn(pend.length)})`:""):v}</button>`).join("");
@@ -324,6 +350,7 @@ function show(k){openSide(false);if(k=="login")restoreLogin();
 }
 async function load(){
  graves=(await DB.list("graves")).sort((a,b)=>(b.burialDate||b.deathDate||"").localeCompare(a.burialDate||a.deathDate||""));
+ plots=(await DB.list("plots")).sort((a,b)=>String(a.block||"").localeCompare(String(b.block||""))||String(a.row||"").localeCompare(String(b.row||""))||String(a.plotNo||"").localeCompare(String(b.plotNo||"")));
  cfg=await DB.getCfg();
  committee=await DB.list("committee");donors=await DB.list("donors");
  notices=admin?await DB.list("notices"):(await getDocs(query(collection(db,"notices"),where("active","==",true)))).docs.map(d=>({id:d.id,...d.data()}));
@@ -331,7 +358,7 @@ async function load(){
  trans=admin?(await DB.list("transactions")).sort((a,b)=>(b.date||"").localeCompare(a.date||"")):[];
  villages=admin?await DB.list("villages"):[];
  colls=admin?await DB.list("collections"):[];
- pend=me&&me.role=="super"?await PEND.list():[];mine=me&&me.role!="super"?await PEND.mine():[];nav();drawPend();draw();fillVillages();fillVilSel();drawVil();drawColl();fillKmem();drawDue();histSearch();
+ pend=me&&me.role=="super"?await PEND.list():[];mine=me&&me.role!="super"?await PEND.mine():[];nav();drawPend();draw();drawPlots();fillVillages();fillVilSel();drawVil();drawColl();fillKmem();drawDue();histSearch();
 }
 async function init(){admin=Auth.isIn();
  document.body.classList.toggle("ro",!(admin&&me.role=="super"));
@@ -341,21 +368,33 @@ async function init(){admin=Auth.isIn();
  if(admin){$("who").innerHTML="👤 "+esc(me.name||"ব্যবহারকারী")+" · "+(me.role=="super"?"সুপার অ্যাডমিন":"ইনপুট অ্যাডমিন")+' <button id="lo">লগআউট</button>';$("lo").onclick=async()=>{await Auth.logout();init()}}
  nav();show(admin?"dash":"search");await load()}
 
+function plotKey(v){return eng(String(v??"")).trim().toUpperCase().replace(/\s+/g,"")}
+function plotOccupied(p){const k=plotKey(p.plotNo);return !!k&&graves.some(g=>plotKey(g.plot)===k)}
+function plotStatus(p){return plotOccupied(p)?"occupied":(["available","reserved","maintenance"].includes(p.status)?p.status:"available")}
+function plotCounts(){
+ const total=plots.length,occupied=plots.filter(plotOccupied).length;
+ const reserved=plots.filter(p=>!plotOccupied(p)&&p.status==="reserved").length;
+ const maintenance=plots.filter(p=>!plotOccupied(p)&&p.status==="maintenance").length;
+ const available=plots.filter(p=>!plotOccupied(p)&&p.status!=="reserved"&&p.status!=="maintenance").length;
+ const unmatched=graves.filter(g=>g.plot&&!plots.some(p=>plotKey(p.plotNo)===plotKey(g.plot))).length;
+ return {total,occupied,reserved,maintenance,available,unmatched};
+}
 function draw(){
  $("siteName").textContent=cfg.name||"পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান";applyFont(cfg.font||"anek");
  search();drawCom();drawDonors();drawNotices();
- const used=graves.length,total=+cfg.total||0,res=+cfg.reserved||0,free=Math.max(total-used-res,0);
+ const pc=plotCounts(),hasPlotRegister=plots.length>0;
+ const used=hasPlotRegister?pc.occupied:graves.length,total=hasPlotRegister?pc.total:(+cfg.total||0),res=hasPlotRegister?pc.reserved:(+cfg.reserved||0),free=hasPlotRegister?pc.available:Math.max(total-used-res,0),capacityKnown=hasPlotRegister||(cfgExists&&(cfg.total!=null||cfg.reserved!=null));
  const inc=trans.filter(t=>t.type=="income").reduce((a,t)=>a+t.amount,0)+colls.filter(c=>c.status!="void").reduce((a,c)=>a+(+c.amount||0),0),exp=trans.filter(t=>t.type=="expense").reduce((a,t)=>a+t.amount,0);
  const now=todayStr().slice(0,7);
  const mb=graves.filter(g=>(g.burialDate||g.deathDate||"").startsWith(now)).length;
  const from=dhakaDate(new Date(Date.now()-365*864e5));
  const last12=graves.filter(g=>(g.burialDate||g.deathDate||"")>from).length;
- const left=last12?bn(Math.floor(free/(last12/12))):"—";
- const S=[["মোট প্লট",bn(total)],["ব্যবহৃত",bn(used)],["বরাদ্দ/সংরক্ষিত",bn(res)],["খালি",bn(free)],
-  ["দখলের হার",total?bn((used/total*100).toFixed(1))+"%":"—"],["জায়গা শেষ (আনু. মাস)",left],
+ const left=capacityKnown&&last12?bn(Math.floor(free/(last12/12))):"—";
+ const S=[["মোট প্লট",capacityKnown?bn(total):"—"],["ব্যবহৃত",capacityKnown?bn(used):"—"],["বরাদ্দ/সংরক্ষিত",capacityKnown?bn(res):"—"],["খালি",capacityKnown?bn(free):"—"],
+  ["দখলের হার",total?bn((used/total*100).toFixed(1))+"%":"—"],["রক্ষণাবেক্ষণে",bn(hasPlotRegister?pc.maintenance:0)],["জায়গা শেষ (আনু. মাস)",left],
   ["এ মাসে দাফন",bn(mb)],["ম্যানেজিং কমিটি",bn(committee.length)],["দাতা সদস্য",bn(donors.length)],
   ["প্রারম্ভিক ব্যালেন্স",tk(cfg.opening||0)]];
- if(admin)S.push(["মোট সদস্য",bn(members.length)],["সদস্যদের নির্ধারিত চাঁদা",tk(members.reduce((a,m)=>a+(+m.amount||0),0))],["মোট আয়",tk(inc)],["মোট ব্যয়",tk(exp)],["ব্যালেন্স",tk((+cfg.opening||0)+inc-exp)]);
+ if(admin)S.push(["রেজিস্টারে নেই এমন দাফন",bn(hasPlotRegister?pc.unmatched:0)],["মোট সদস্য",bn(members.length)],["সদস্যদের নির্ধারিত চাঁদা",tk(members.reduce((a,m)=>a+(+m.amount||0),0))],["মোট আয়",tk(inc)],["মোট ব্যয়",tk(exp)],["ব্যালেন্স",tk((+cfg.opening||0)+inc-exp)]);
  $("stats").innerHTML=S.map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join("");
  const feeMap=(cfg.memberFeeByYear&&typeof cfg.memberFeeByYear==="object")?cfg.memberFeeByYear:{};
  const feeRows=Object.entries(feeMap).filter(([y,v])=>/^\d{4}$/.test(y)&&Number.isFinite(Number(v))&&Number(v)>=0).sort((a,b)=>Number(a[0])-Number(b[0]));
@@ -367,16 +406,44 @@ function draw(){
  bindView();
  $("ft").innerHTML="<tr><th>রসিদ</th><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th><th></th></tr>"+
   trans.map(t=>`<tr><td>${esc(t.receipt)}</td><td>${esc(t.date)}</td><td class="${t.type=="income"?"inc":"exp"}">${t.type=="income"?"আয়":"ব্যয়"}</td><td>${esc(t.category)}</td><td>${esc(t.note)}</td><td>${tk(t.amount)}</td><td><button class="d" data-t="${t.id}">মুছুন</button></td></tr>`).join("");
- const M={};trans.forEach(t=>{const m=(t.date||"").slice(0,7);M[m]=M[m]||{i:0,e:0};M[m][t.type=="income"?"i":"e"]+=t.amount});
+ const ledger=[
+  ...trans.map(t=>({date:t.date,type:t.type,category:t.category||"অন্যান্য",amount:+t.amount||0,receipt:t.receipt,note:t.note||""})),
+  ...colls.filter(c=>c.status!="void"&&!c.provisional).map(c=>({date:c.date,type:"income",category:c.purpose||"কালেকশন",amount:+c.amount||0,receipt:c.receipt,note:c.payerName||""}))
+ ];
+ const M={},Y={};ledger.forEach(t=>{const m=String(t.date||"").slice(0,7),y=m.slice(0,4);if(!/^\d{4}-\d{2}$/.test(m))return;
+  M[m]=M[m]||{i:0,e:0};M[m][t.type=="income"?"i":"e"]+=t.amount;
+  Y[y]=Y[y]||{i:0,e:0,n:0};Y[y][t.type=="income"?"i":"e"]+=t.amount;Y[y].n++;
+ });
  $("mt").innerHTML="<tr><th>মাস</th><th>আয়</th><th>ব্যয়</th><th>উদ্বৃত্ত</th></tr>"+
-  Object.keys(M).sort().reverse().map(m=>`<tr><td>${m}</td><td class="inc">${tk(M[m].i)}</td><td class="exp">${tk(M[m].e)}</td><td>${tk(M[m].i-M[m].e)}</td></tr>`).join("");
- const C={};trans.forEach(t=>{const k=t.type+"|"+t.category;C[k]=(C[k]||0)+t.amount});
+  (Object.keys(M).length?Object.keys(M).sort().reverse().map(m=>`<tr><td>${m}</td><td class="inc">${tk(M[m].i)}</td><td class="exp">${tk(M[m].e)}</td><td>${tk(M[m].i-M[m].e)}</td></tr>`).join(""):'<tr><td colspan="4" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
+ const C={};ledger.forEach(t=>{const k=t.type+"|"+t.category;C[k]=(C[k]||0)+t.amount});
  $("ct").innerHTML="<tr><th>ধরন</th><th>খাত</th><th>মোট</th></tr>"+
-  Object.entries(C).sort().map(([k,v])=>{const[a,b]=k.split("|");return`<tr><td>${a=="income"?"আয়":"ব্যয়"}</td><td>${esc(b)}</td><td>${tk(v)}</td></tr>`}).join("");
+  (Object.keys(C).length?Object.entries(C).sort().map(([k,v])=>{const[a,b]=k.split("|");return`<tr><td>${a=="income"?"আয়":"ব্যয়"}</td><td>${esc(b)}</td><td>${tk(v)}</td></tr>`}).join(""):'<tr><td colspan="3" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
+ $("yt").innerHTML="<tr><th>বছর</th><th>আয়</th><th>ব্যয়</th><th>উদ্বৃত্ত</th><th>রেকর্ড</th></tr>"+
+  (Object.keys(Y).length?Object.keys(Y).sort().reverse().map(y=>`<tr><td>${bn(y)}</td><td class="inc">${tk(Y[y].i)}</td><td class="exp">${tk(Y[y].e)}</td><td>${tk(Y[y].i-Y[y].e)}</td><td>${bn(Y[y].n)}</td></tr>`).join(""):'<tr><td colspan="5" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
  drawMem();drawSetup();addEdit();
  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=async()=>{if(confirm("মুছে ফেলবেন?")){await DB.del("graves",b.dataset.g);load()}});
  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{if(confirm("মুছে ফেলবেন?")){await DB.del("transactions",b.dataset.t);load()}});
 }
+function drawPlots(){
+ const c=plotCounts();
+ $("plotStats").innerHTML=[["মোট প্লট",c.total],["ব্যবহৃত",c.occupied],["সংরক্ষিত",c.reserved],["খালি",c.available],["রক্ষণাবেক্ষণ",c.maintenance],["রেজিস্টারে নেই এমন দাফন",c.unmatched]].map(([a,b])=>`<div class="stat"><b>${bn(b)}</b><span>${a}</span></div>`).join("");
+ const warn=$("plotSetupWarning");
+ if(warn){warn.style.display=plots.length||cfgExists?"none":"block";warn.textContent="এখনো Plot Register-এ কোনো প্লট নেই এবং settings/main-ও তৈরি হয়নি। মোট প্লট ও সংরক্ষিত প্লটের হিসাব দেখাতে আগে বাস্তব প্লট রেজিস্টার যোগ করুন অথবা সেটিংসে প্রকৃত সংখ্যা দিন।"}
+ $("plotList").innerHTML=plots.map(p=>`<option value="${esc(p.plotNo)}">${esc([p.block,p.row].filter(Boolean).join(" / "))}</option>`).join("");
+ const groups=new Map();
+ plots.forEach(p=>{const key=[p.block||"সাধারণ ব্লক",p.row||"সারি উল্লেখ নেই"].join(" · ");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)});
+ $("plotMap").innerHTML=groups.size?[...groups].map(([key,items])=>`<div class="plot-group"><h3>${esc(key)}</h3><div class="plot-chips">${items.map(p=>{const st=plotStatus(p);const labels={available:"খালি",reserved:"সংরক্ষিত",maintenance:"রক্ষণাবেক্ষণ",occupied:"ব্যবহৃত"};return`<div class="plot-chip ${st}"><b>${esc(p.plotNo)}</b>${labels[st]}</div>`}).join("")}</div></div>`).join(""):'<p class="mu">এখনো কোনো প্লট যোগ করা হয়নি। প্লট যোগ করলে ব্লক/সারি অনুযায়ী এখানে schematic view তৈরি হবে।</p>';
+ $("plotsTable").innerHTML="<tr><th>প্লট</th><th>ব্লক</th><th>সারি</th><th>আয়তন</th><th>অবস্থা</th><th>সংরক্ষিত ব্যক্তি</th><th>মোবাইল</th><th>নোট</th><th class=\"sup\">কাজ</th></tr>"+
+  (plots.length?plots.map(p=>{const st=plotStatus(p),labels={available:"খালি",reserved:"সংরক্ষিত",maintenance:"রক্ষণাবেক্ষণ",occupied:"ব্যবহৃত"};return`<tr><td><b>${esc(p.plotNo)}</b></td><td>${esc(p.block||"—")}</td><td>${esc(p.row||"—")}</td><td>${p.size?esc(p.size):"—"}</td><td>${labels[st]}</td><td>${esc(p.reservedFor||"—")}</td><td>${esc(p.reservedMobile||"—")}</td><td>${esc(p.note||"—")}</td><td class="sup"><button class="ed" data-plot-edit="${esc(p.id)}">সম্পাদনা</button><button class="d" data-plot-del="${esc(p.id)}">মুছুন</button></td></tr>`}).join(""):'<tr><td colspan="9" class="mu">কোনো প্লট রেকর্ড নেই</td></tr>');
+ document.querySelectorAll("[data-plot-edit]").forEach(b=>b.onclick=()=>openEdit("plots",b.dataset.plotEdit));
+ document.querySelectorAll("[data-plot-del]").forEach(b=>b.onclick=async()=>{const p=plots.find(x=>x.id===b.dataset.plotDel);if(!p)return;if(graves.some(g=>plotKey(g.plot)===plotKey(p.plotNo))){toast("এই প্লটে দাফন আছে; প্লট মুছবেন না।","warn");return}if(!confirm("এই প্লট রেকর্ড মুছবেন?"))return;await DB.del("plots",p.id);await load()});
+}
+$("plotForm").onsubmit=async e=>{e.preventDefault();
+ const plotNo=$("plotNo").value.trim(),status=$("plotStatus").value;
+ const item={plotNo,block:$("plotBlock").value.trim(),row:$("plotRow").value.trim(),size:$("plotSize").value===""?null:+$("plotSize").value,status,reservedFor:$("plotReservedFor").value.trim(),reservedMobile:fixMobile($("plotReservedMobile").value),reservedMemberId:$("plotReservedMemberId").value.trim(),note:$("plotNote").value.trim(),createdAt:Date.now(),updatedAt:Date.now()};
+ try{await save("plots",item);e.target.reset();$("plotStatus").value="available";await load()}catch(x){if(!x.shown&&!x.cancel)toast("প্লট সংরক্ষণ হয়নি: "+errMsg(x),"err")}
+};
 function search(){
  const q=$("q").value.trim().toLowerCase(),qe=eng(q).toLowerCase();
  const r=q?graves.filter(g=>[g.name,g.father].some(v=>(v||"").toLowerCase().includes(q))||eng(g.plot).toLowerCase().includes(qe)):graves.slice(0,20);
@@ -409,8 +476,8 @@ const csvText=rows=>"\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\n");
 $("csv").onclick=()=>{
  const rows=[["রসিদ","তারিখ","ধরন","খাত","বিবরণ","পরিমাণ"],...trans.map(t=>[t.receipt,t.date,t.type,t.category,t.note,t.amount])];
  dl("transactions.csv",csvText(rows),"text/csv")};
-const BACKUP_COLS=["graves","members","committee","donors","transactions","collections","villages","grave_photos","graves_private","donors_private","committee_private","notices","pending","counters","staff","auditLogs"];
-async function makeBackup(){const d={format:"jannatun-nayem-backup",version:2,createdAt:new Date().toISOString(),projectId:"jannatun-nayem",collections:{}};
+const BACKUP_COLS=["graves","members","committee","donors","transactions","collections","villages","plots","plots_private","grave_photos","graves_private","donors_private","committee_private","notices","pending","counters","staff","auditLogs"];
+async function makeBackup(){const d={format:"jannatun-nayem-backup",version:3,createdAt:new Date().toISOString(),projectId:"jannatun-nayem",collections:{}};
  for(const c of BACKUP_COLS){try{d.collections[c]=(await getDocs(collection(db,c))).docs.map(x=>({id:x.id,...x.data()}))}catch(e){d.collections[c]={error:e.code||e.message||"read failed"};d.readErrors=d.readErrors||[];d.readErrors.push(c+": "+(e.code||e.message||"read failed"))}}
  try{const sd=await getDoc(doc(db,"settings","main"));d.settings=sd.exists()?sd.data():{};d.settingsDocumentExists=sd.exists()}catch(e){d.settings={error:e.code||e.message};d.settingsDocumentExists=null;d.readErrors=d.readErrors||[];d.readErrors.push("settings/main: "+(e.code||e.message||"read failed"))}
  return d}
@@ -484,7 +551,7 @@ const PEND={
  list:async()=>(await getDocs(collection(db,"pending"))).docs.map(d=>({id:d.id,...d.data()})),
  mine:async()=>(await getDocs(query(collection(db,"pending"),where("byUid","==",me.uid)))).docs.map(d=>({id:d.id,...d.data()}))
 };
-const LBL={graves:"দাফন",members:"সদস্য",committee:"কমিটি",donors:"দাতা",transactions:"আয়-ব্যয়",collections:"কালেকশন",notices:"নোটিশ"};
+const LBL={graves:"দাফন",members:"সদস্য",committee:"কমিটি",donors:"দাতা",transactions:"আয়-ব্যয়",collections:"কালেকশন",notices:"নোটিশ",plots:"প্লট"};
 function drawPend(){
  $("pc").textContent=pend.length?`(${bn(pend.length)} টি)`:"";
  pend.sort((a,b)=>(a.at||0)-(b.at||0));
@@ -500,6 +567,7 @@ function validatePending(p){const d=p.data||{};if(!p.col||!d||typeof d!="object"
  if(p.action=="edit"&&!d.id)throw new Error("Edit-এ ID নেই");
  if(p.col=="collections"&&(!(Number(d.amount)>0)||Number(d.amount)>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date||""))||!String(d.purpose||"").trim()||!String(d.payerName||"").trim()||!String(d.receipt||"").trim()))throw new Error("কালেকশনের নাম, উদ্দেশ্য, বৈধ তারিখ, রসিদ ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
  if(p.col=="notices"&&(!String(d.title||"").trim()||!String(d.body||"").trim()||!String(d.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");
+ if(p.col=="plots"&&(!String(d.plotNo||"").trim()||!["available","reserved","maintenance"].includes(d.status)))throw new Error("প্লট নম্বর ও বৈধ অবস্থা আবশ্যক");if(p.col=="plots"&&plots.some(x=>x.id!==d.id&&plotKey(x.plotNo)===plotKey(d.plotNo)))throw new Error("এই প্লট নম্বর আগে থেকেই রেজিস্টারে আছে");
  if(p.col=="transactions"&&(!(Number(d.amount)>0)||Number(d.amount)>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date||""))||!String(d.category||"").trim()||! ["income","expense"].includes(d.type)))throw new Error("আয়/ব্যয়ের খাত, বৈধ তারিখ, ধরন ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
  if(["members","graves","committee","donors"].includes(p.col)&&!String(d.name||"").trim())throw new Error("নাম আবশ্যক");
  }
@@ -507,6 +575,7 @@ async function approve(id){const p=pend.find(x=>x.id==id);if(!p)return;
  try{validatePending(p)}catch(e){toast("অনুমোদন করা যাবে না: "+e.message,"err");return}
  await W(async()=>{const d={...p.data};if(p.action=="edit"){await RAW.put(p.col,d);if(p.photo)await RAW.setPhoto(d.id,p.photo);await auditLog("approve_edit",p.col,d.id,{pendingId:id,byUid:p.byUid,old:p.old||{},new:d});await deleteDoc(doc(db,"pending",id));return}
   if(p.col=="members"){Object.assign(d,await allocateMemberIds(d.villageCode))}
+  if(p.col=="plots"){d.id="plot-"+encodeURIComponent(plotKey(d.plotNo))}
   if(p.col=="transactions")d.receipt=await nextTransReceipt(d.date);
   if(p.col=="collections")d.provisional=false;
   await RAW.put(p.col,d);
@@ -665,7 +734,7 @@ const FM={graves:{f:"gf",m:{name:"gn",father:"gp",gender:"gg",birthDate:"gb",dea
  transactions:{f:"tf",m:{type:"tt",category:"tc",amount:"ta",date:"td",note:"tn"}}};
 const EDATTR={g:"graves",m:"members",c:"committee",n:"donors",t:"transactions"};
 const editing={};
-const recs=c=>({graves,members,committee,donors,transactions:trans,notices})[c];
+const recs=c=>({graves,members,committee,donors,transactions:trans,notices,plots})[c];
 function endEdit(c){const f=$(FM[c].f);editing[c]=null;f.reset();const b=f.querySelector("button.b");if(b.dataset.t0)b.textContent=b.dataset.t0;const x=f.querySelector(".cx");if(x)x.remove();if(c=="donors")$("du").textContent="শতক"}
 function startEdit(c,id){const r=recs(c).find(x=>x.id==id);if(!r)return;const f=$(FM[c].f),b=f.querySelector("button.b");
  for(const k in FM[c].m)$(FM[c].m[k]).value=r[k]??"";
@@ -685,7 +754,22 @@ async function save(c,o){const id=editing[c];const ph=window.__photoFull||"";win
  if(c=="graves"&&(!o.deathDate||!o.burialDate||String(o.burialDate)<String(o.deathDate))){toast("মৃত্যু ও দাফনের তারিখ যাচাই করুন","warn");nope()}
  if(c=="committee"&&!String(o.name||"").trim()){toast("কমিটির নাম আবশ্যক","warn");nope()}
  if(c=="notices"&&(!String(o.title||"").trim()||!String(o.body||"").trim()||!String(o.date||""))){toast("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক","warn");nope()}
+ if(c=="plots"){
+  if(!String(o.plotNo||"").trim()){toast("প্লট নম্বর আবশ্যক","warn");nope()}
+  if(!["available","reserved","maintenance"].includes(o.status)){toast("প্লটের অবস্থা সঠিক নয়","warn");nope()}
+  const dup=plots.find(p=>p.id!=id&&plotKey(p.plotNo)===plotKey(o.plotNo));
+  if(dup){toast("এই প্লট নম্বর আগে থেকেই আছে","warn");nope()}
+  if(o.size!=null&&(!Number.isFinite(+o.size)||+o.size<0)){toast("প্লটের আয়তন শূন্য বা তার বেশি হতে হবে","warn");nope()}
+ }
  if(c=="graves"&&(!String(o.name||"").trim()||!String(o.plot||"").trim())){toast("নাম ও প্লট/কবর নম্বর আবশ্যক","warn");nope()}
+ if(c=="graves"&&plots.length){
+  const p=plots.find(x=>plotKey(x.plotNo)===plotKey(o.plot));
+  const occupied=graves.some(g=>g.id!=id&&plotKey(g.plot)===plotKey(o.plot));
+  if(occupied){toast("এই প্লটে ইতিমধ্যে দাফন রেকর্ড আছে","warn");nope()}
+  if(!p&&!confirm("এই প্লট নম্বর Plot Register-এ নেই। তবুও দাফন রেকর্ড করবেন?"))nope();
+  if(p&&p.status==="maintenance"){toast("এই প্লটটি রক্ষণাবেক্ষণে আছে; দাফন করা যাবে না","warn");nope()}
+  if(p&&p.status==="reserved"&&p.reservedFor&&plotKey(p.reservedFor)!==plotKey(o.name)&&!confirm("এই প্লট অন্য ব্যক্তির জন্য সংরক্ষিত। তবুও ব্যবহার করবেন?"))nope();
+ }
  if(c=="members"&&o.amount!=null&&(!Number.isFinite(+o.amount)||+o.amount<0)){toast("চাঁদা শূন্য বা তার বেশি হতে হবে","warn");nope()}
  if(c=="graves"){const d=graves.find(g=>g.id!=id&&eng(g.plot).toLowerCase()==eng(o.plot).toLowerCase());
   if(d&&!confirm(`এই প্লট/কবর নম্বর "${o.plot}" আগে থেকেই আছে (${d.name}). তবুও সংরক্ষণ করবেন?`))nope()}
@@ -693,6 +777,7 @@ async function save(c,o){const id=editing[c];const ph=window.__photoFull||"";win
   if(d&&!confirm(`এই এনআইডি আগে থেকেই আছে (সদস্য আইডি ${midOf(d)}, ${d.name}). তবুও সংরক্ষণ করবেন?`))nope()}
  if(c=="members"&&me.role=="super"&&!id)Object.assign(o,await allocateMemberIds(o.villageCode));
  if(me.role!="super"){const pid=doc(collection(db,c)).id;await DB.queue(c,{...o,id:pid,createdAt:Date.now()},ph);return pid}
+ if(c=="plots"&&!id){o.id="plot-"+encodeURIComponent(plotKey(o.plotNo));return DB.put(c,o).then(()=>o.id)}
  if(!id)return DB.add(c,o);
  const r=recs(c).find(x=>x.id==id)||{},m={...r,...o,id};
  ["serial","createdAt","receipt"].forEach(k=>{if(r[k]!==undefined)m[k]=r[k]});
@@ -746,9 +831,19 @@ $("noticeForm").onsubmit=async e=>{e.preventDefault();
 const dSorted=()=>[...donors].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 function drawDonors(){
  const d=dSorted();
- $("dcount").textContent=`(${bn(d.length)} জন)`;
+ const land=d.filter(x=>x.kind=="জমি").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
+ const money=d.filter(x=>x.kind=="টাকা").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
+ $("dcount").textContent=`(${bn(d.length)} জন · নথিভুক্ত জমি ${bn(land)} শতক · অর্থ ${tk(money)})`;
  $("dpub").innerHTML="<tr><th>ক্রমিক</th><th>নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>"+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
   (d.length?d.map((x,i)=>`<tr><td>${bn(i+1)}</td><td>${x.photo?`<img src="${x.photo}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(x.name)}</td><td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join(""):'<tr><td colspan="7" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>');
+ drawDonorHistory();
+}
+function drawDonorHistory(){
+ const rows=colls.filter(c=>c.purpose==="দান"&&c.status!=="void"&&!c.provisional).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+ const total=rows.reduce((a,c)=>a+(Number(c.amount)||0),0);
+ const sum=$("donHistSummary");if(sum)sum.textContent=`অনুমোদিত দান রসিদ: ${bn(rows.length)} টি · মোট দান: ${tk(total)} · বাতিল রসিদ বাদ`;
+ const t=$("donHistTable");if(t)t.innerHTML="<tr><th>রসিদ</th><th>তারিখ</th><th>দাতার নাম</th><th>ঠিকানা</th><th>টাকা</th><th>সংগ্রাহক</th></tr>"+
+  (rows.length?rows.map(c=>`<tr><td>${esc(c.receipt||"—")}</td><td>${esc(c.date||"—")}</td><td>${esc(c.payerName||"—")}</td><td>${esc(c.address||"—")}</td><td>${tk(c.amount)}</td><td>${esc(c.collector||"—")}</td></tr>`).join(""):'<tr><td colspan="6" class="mu">এখনো কোনো অনুমোদিত দান রসিদ নেই।</td></tr>');
 }
 const POSTS=["সভাপতি","সহ-সভাপতি","সাধারণ সম্পাদক","যুগ্ম সাধারণ সম্পাদক","সহ-সাধারণ সম্পাদক","কোষাধ্যক্ষ","সাংগঠনিক সম্পাদক","সদস্য"];
 const rank=p=>{const i=POSTS.indexOf(p);return i<0?99:i};
@@ -772,8 +867,11 @@ function reconciliationReport(){
  const midGroups=new Map();members.forEach(m=>{const k=String(m.mid||"");if(k)midGroups.set(k,(midGroups.get(k)||0)+1)});
  const duplicateMids=[...midGroups].filter(([,n])=>n>1).map(([k])=>k);
  const committeeStaffLike=committee.filter(c=>c.role&&!c.post).length;
+ const serialGroups=new Map();members.forEach(m=>{const k=String(m.serial??"");if(k)serialGroups.set(k,(serialGroups.get(k)||0)+1)});
+ const duplicateSerials=[...serialGroups].filter(([,n])=>n>1).map(([k])=>k);
  const unknownVillage=members.filter(m=>m.villageCode&&!villages.some(v=>v.code==m.villageCode)).length;
- const lines=["জান্নাতুন নাঈম কবরস্থান: Ledger Reconciliation ও অসংগতি রিপোর্ট",new Date().toLocaleString("bn-BD"),"",`অনুমোদিত সক্রিয় কালেকশন: ${activeColl.length}`,`কালেকশন মোট: ${tk(paid)}`,`আয়: ${tk(incomes)}`,`ব্যয়: ${tk(expenses)}`,`Opening + Income + Collections - Expense: ${tk(total)}`,`ডুপ্লিকেট রসিদ নম্বর: ${dups.length?dups.join(", "):"নেই"}`,`একই বৈশিষ্ট্যের সম্ভাব্য ডুপ্লিকেট: ${dupRecords}`,`অসম্পূর্ণ/অস্বাভাবিক কালেকশন: ${bad.length}`,`সদস্য-সংযুক্ত রসিদে সদস্য ID মেলেনি: ${mismatch.length}`,`সদস্য ID পদ্ধতি: গ্রাম/মহল্লা কোড + ঐ গ্রামের সদস্য নম্বর (MID)`, `ডুপ্লিকেট সদস্য ID (MID): ${duplicateMids.length?duplicateMids.join(", "):"নেই"}`,`গ্রাম কোডের সঙ্গে না-মেলা সদস্য: ${unknownVillage}`,`কমিটি তালিকায় পদবিহীন role-যুক্ত রেকর্ড: ${committeeStaffLike}`,"", "বছরভিত্তিক চাঁদা (সদস্য join-year/fee-এর উপর আনুমানিক ধার্য; exemption/partial year ধরে না):",...(yearLines.length?yearLines:["চাঁদার বছরভিত্তিক রেকর্ড নেই"]),"","সমস্যাযুক্ত রেকর্ডের বিস্তারিত:",...dups.map(x=>"ডুপ্লিকেট রসিদ: "+x),...bad.map(c=>`Collection ${c.id}: অসম্পূর্ণ ক্ষেত্র/টাকা/date/receipt`),...mismatch.map(c=>`Collection ${c.receipt||c.id}: সদস্য ID অনুপস্থিত বা সদস্য খুঁজে পাওয়া যায়নি`)];
+ const pc=plotCounts();
+ const lines=["জান্নাতুন নাঈম কবরস্থান: Ledger Reconciliation ও অসংগতি রিপোর্ট",new Date().toLocaleString("bn-BD"),"",`অনুমোদিত সক্রিয় কালেকশন: ${activeColl.length}`,`কালেকশন মোট: ${tk(paid)}`,`আয়: ${tk(incomes)}`,`ব্যয়: ${tk(expenses)}`,`Opening + Income + Collections - Expense: ${tk(total)}`,`ডুপ্লিকেট রসিদ নম্বর: ${dups.length?dups.join(", "):"নেই"}`,`একই বৈশিষ্ট্যের সম্ভাব্য ডুপ্লিকেট: ${dupRecords}`,`অসম্পূর্ণ/অস্বাভাবিক কালেকশন: ${bad.length}`,`সদস্য-সংযুক্ত রসিদে সদস্য ID মেলেনি: ${mismatch.length}`,`সদস্য ID পদ্ধতি: গ্রাম/মহল্লা কোড + ঐ গ্রামের সদস্য নম্বর (MID)`, `ডুপ্লিকেট সদস্য ID (MID): ${duplicateMids.length?duplicateMids.join(", "):"নেই"}`,`ডুপ্লিকেট পুরোনো Serial: ${duplicateSerials.length?duplicateSerials.join(", "):"নেই"}`,`গ্রাম কোডের সঙ্গে না-মেলা সদস্য: ${unknownVillage}`,`কমিটি তালিকায় পদবিহীন role-যুক্ত রেকর্ড: ${committeeStaffLike}`,`Plot Register: ${pc.total} টি`,`Plot Register-এ না-মেলা দাফন: ${pc.unmatched}`,`settings/main: ${cfgExists?"আছে":"নেই"}`,"", "বছরভিত্তিক চাঁদা (সদস্য join-year/fee-এর উপর আনুমানিক ধার্য; exemption/partial year ধরে না):",...(yearLines.length?yearLines:["চাঁদার বছরভিত্তিক রেকর্ড নেই"]),"","সমস্যাযুক্ত রেকর্ডের বিস্তারিত:",...dups.map(x=>"ডুপ্লিকেট রসিদ: "+x),...bad.map(c=>`Collection ${c.id}: অসম্পূর্ণ ক্ষেত্র/টাকা/date/receipt`),...mismatch.map(c=>`Collection ${c.receipt||c.id}: সদস্য ID অনুপস্থিত বা সদস্য খুঁজে পাওয়া যায়নি`)];
  const box=document.getElementById("auditReport");if(box)box.textContent=lines.join("\n");
  }
 async function showAuditLogs(){const box=$("auditLogsView");if(!box)return;box.textContent="Log লোড হচ্ছে…";try{const a=(await getDocs(query(collection(db,"auditLogs"),orderBy("at","desc"),limit(100)))).docs.map(d=>({id:d.id,...d.data()}));box.textContent=a.length?a.map(x=>`${new Date(x.at||0).toLocaleString("bn-BD")} | ${x.name||x.uid||""} (${x.role||""}) | ${x.action} | ${x.col}/${x.id} | ${JSON.stringify(x.detail||{})}`).join("\n"):"Log নেই"}catch(e){box.textContent="Log পড়া যায়নি: "+errMsg(e)}}
@@ -987,10 +1085,11 @@ const EF={
  committee:[["name","নাম"],["post","পদবী"],["mobile","মোবাইল"],["photo","ছবি (নতুন বাছলে বদলাবে)","file"]],
  donors:[["name","নাম"],["father","পিতা/স্বামী"],["address","ঠিকানা"],["mobile","মোবাইল"],["kind","ধরন",[["জমি","জমি"],["টাকা","টাকা"]]],["value","পরিমাণ"],["photo","ছবি (নতুন বাছলে বদলাবে)","file"]],
  transactions:[["type","ধরন",[["income","আয়"],["expense","ব্যয়"]]],["category","খাত"],["amount","টাকা","number"],["date","তারিখ","date"],["note","বিবরণ"]],
- notices:[["title","শিরোনাম"],["body","বিস্তারিত","textarea"],["date","তারিখ","date"],["active","প্রকাশিত",[[true,"হ্যাঁ"],[false,"না"]]]]
+ notices:[["title","শিরোনাম"],["body","বিস্তারিত","textarea"],["date","তারিখ","date"],["active","প্রকাশিত",[[true,"হ্যাঁ"],[false,"না"]]]],
+ plots:[["plotNo","প্লট নম্বর"],["block","ব্লক"],["row","সারি"],["size","আয়তন","number"],["status","অবস্থা",[["available","খালি"],["reserved","সংরক্ষিত"],["maintenance","রক্ষণাবেক্ষণ"]]],["reservedFor","সংরক্ষিত ব্যক্তি"],["reservedMobile","সংরক্ষিত ব্যক্তির মোবাইল"],["reservedMemberId","সদস্য ID"],["note","ব্যক্তিগত নোট","textarea"]]
 };
 const KEY={graves:"g",members:"m",committee:"c",donors:"n",transactions:"t"};
-const CAP={graves:"দাফন",members:"সদস্য",committee:"কমিটি",donors:"দাতা",transactions:"আয়-ব্যয়",notices:"নোটিশ"};
+const CAP={graves:"দাফন",members:"সদস্য",committee:"কমিটি",donors:"দাতা",transactions:"আয়-ব্যয়",notices:"নোটিশ",plots:"প্লট"};
 let modCol=null,modId=null;
 function openEdit(c,id){const r=recs(c).find(x=>x.id==id);if(!r)return;modCol=c;modId=id;
  $("modt").textContent=(CAP[c]||"")+" তথ্য সম্পাদনা";
@@ -1010,12 +1109,12 @@ $("modform").onsubmit=async e=>{e.preventDefault();
  try{
   for(const [k,l,t] of EF[modCol]){if(t=="file"||t=="ro")continue;
    const v=$("mf_"+k).value;
-   o[k]=t=="number"?(v===""?null:+eng(v)):(Array.isArray(t)?(t.find(([x])=>String(x)===v)?.[0]??v):(["mobile","guardianMobile"].includes(k)?fixMobile(v):k=="nid"?eng(v).replace(/\D/g,""):v.trim()))}
+   o[k]=t=="number"?(v===""?null:+eng(v)):(Array.isArray(t)?(t.find(([x])=>String(x)===v)?.[0]??v):(["mobile","guardianMobile","reservedMobile"].includes(k)?fixMobile(v):k=="nid"?eng(v).replace(/\D/g,""):v.trim()))}
   let full="";const pf=$("mf_photo");
   if(pf&&pf.files[0]){const f=pf.files[0];
    if(modCol=="graves"){o.thumb=await readImg(f,160,.6);full=await readImg(f,700,.65)}
    else o.photo=await readImg(f,240,.7)}
-  const col=modCol,id=modId;if(col==="notices"&&(!String(o.title||"").trim()||!String(o.body||"").trim()||!String(o.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");
+  const col=modCol,id=modId;if(col==="notices"&&(!String(o.title||"").trim()||!String(o.body||"").trim()||!String(o.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");if(col==="plots"&&(!String(o.plotNo||"").trim()||!["available","reserved","maintenance"].includes(o.status)))throw new Error("প্লট নম্বর ও বৈধ অবস্থা আবশ্যক");if(col==="plots"){const duplicate=plots.find(p=>p.id!==id&&plotKey(p.plotNo)===plotKey(o.plotNo));if(duplicate)throw new Error("এই প্লট নম্বর আগে থেকেই রেজিস্টারে আছে");const original=plots.find(p=>p.id===id);if(original&&plotKey(original.plotNo)!==plotKey(o.plotNo)&&graves.some(g=>plotKey(g.plot)===plotKey(original.plotNo)))throw new Error("এই প্লটে দাফন আছে; প্লট নম্বর বদলানো যাবে না");}if(col==="graves"&&plots.length){const p=plots.find(x=>plotKey(x.plotNo)===plotKey(o.plot));if(graves.some(g=>g.id!==id&&plotKey(g.plot)===plotKey(o.plot)))throw new Error("এই প্লটে ইতিমধ্যে দাফন রেকর্ড আছে");if(p&&p.status==="maintenance")throw new Error("এই প্লটটি রক্ষণাবেক্ষণে আছে");if(!p&&!confirm("এই প্লট নম্বর Plot Register-এ নেই। তবুও দাফন রেকর্ড করবেন?"))throw new Error("দাফনের প্লট রেজিস্টারে নেই");}
   await DB.put(col,o);
   if(full)await DB.setPhoto(id,full);
   closeMod();await load();focusRow(col,id)
@@ -1064,12 +1163,12 @@ $("modform").onsubmit=async e=>{e.preventDefault();
  try{
   for(const [k,l,t] of EF[modCol]){if(t=="file"||t=="ro")continue;
    const v=$("mf_"+k).value;
-   o[k]=t=="number"?(v===""?null:+eng(v)):(Array.isArray(t)?(t.find(([x])=>String(x)===v)?.[0]??v):(["mobile","guardianMobile"].includes(k)?fixMobile(v):k=="nid"?eng(v).replace(/\D/g,""):v.trim()))}
+   o[k]=t=="number"?(v===""?null:+eng(v)):(Array.isArray(t)?(t.find(([x])=>String(x)===v)?.[0]??v):(["mobile","guardianMobile","reservedMobile"].includes(k)?fixMobile(v):k=="nid"?eng(v).replace(/\D/g,""):v.trim()))}
   let full="";const pf=$("mf_photo");
   if(pf&&pf.files[0]){const f=pf.files[0];
    if(modCol=="graves"){o.thumb=await readImg(f,160,.6);full=await readImg(f,700,.65)}
    else o.photo=await readImg(f,240,.7)}
-  const col=modCol,id=modId;if(col==="notices"&&(!String(o.title||"").trim()||!String(o.body||"").trim()||!String(o.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");
+  const col=modCol,id=modId;if(col==="notices"&&(!String(o.title||"").trim()||!String(o.body||"").trim()||!String(o.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");if(col==="plots"&&(!String(o.plotNo||"").trim()||!["available","reserved","maintenance"].includes(o.status)))throw new Error("প্লট নম্বর ও বৈধ অবস্থা আবশ্যক");if(col==="plots"){const duplicate=plots.find(p=>p.id!==id&&plotKey(p.plotNo)===plotKey(o.plotNo));if(duplicate)throw new Error("এই প্লট নম্বর আগে থেকেই রেজিস্টারে আছে");const original=plots.find(p=>p.id===id);if(original&&plotKey(original.plotNo)!==plotKey(o.plotNo)&&graves.some(g=>plotKey(g.plot)===plotKey(original.plotNo)))throw new Error("এই প্লটে দাফন আছে; প্লট নম্বর বদলানো যাবে না");}if(col==="graves"&&plots.length){const p=plots.find(x=>plotKey(x.plotNo)===plotKey(o.plot));if(graves.some(g=>g.id!==id&&plotKey(g.plot)===plotKey(o.plot)))throw new Error("এই প্লটে ইতিমধ্যে দাফন রেকর্ড আছে");if(p&&p.status==="maintenance")throw new Error("এই প্লটটি রক্ষণাবেক্ষণে আছে");if(!p&&!confirm("এই প্লট নম্বর Plot Register-এ নেই। তবুও দাফন রেকর্ড করবেন?"))throw new Error("দাফনের প্লট রেজিস্টারে নেই");}
   if(me.role=="super"){
    await DB.put(col,o);
    if(full)await DB.setPhoto(id,full);
@@ -1104,6 +1203,6 @@ function detailTable(p){const f=EF[p.col]||[];const d=p.data||{};const old=p.old
 <div id="toast"></div>
 <div id="net"><i></i><b id="nt"></b></div>
 <div id="ov2"></div>
-<datalist id="vlist"></datalist><datalist id="vlist2"></datalist>
+<datalist id="vlist"></datalist><datalist id="vlist2"></datalist><datalist id="plotList"></datalist>
 </body>
 </html>
