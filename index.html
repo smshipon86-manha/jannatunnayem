@@ -299,19 +299,21 @@ const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:pe
 let me=null;
 const PRIV={graves:["guardian","guardianMobile"],donors:["mobile"],committee:["mobile"],plots:["reservedFor","reservedMobile","reservedMemberId","note"]};
 const split=(col,o)=>{const pu={},pr={};for(const k in o){if(k=="id")continue;((PRIV[col]||[]).includes(k)?pr:pu)[k]=o[k]}return[pu,pr]};
-async function auditLog(action,col,id,detail={}){if(!me)return;try{await setDoc(doc(collection(db,"auditLogs")),{action,col,id,detail,uid:me.uid,role:me.role||"",name:me.name||"",at:Date.now()})}catch(e){console.warn("audit log failed",e);toast("সতর্কতা: Audit Log সংরক্ষণ হয়নি","warn")}}
+function auditSafe(v,depth=0){if(depth>4)return "[depth-limit]";if(Array.isArray(v))return v.slice(0,50).map(x=>auditSafe(x,depth+1));if(v&&typeof v==="object"){const o={};for(const [k,x] of Object.entries(v)){if(/password|nid|mobile|guardian|reserved|photo|image|data|address/i.test(k))continue;o[k]=auditSafe(x,depth+1)}return o}if(typeof v==="string")return v.slice(0,500);return v}
+function auditRecord(action,col,id,detail={}){return {action,col,id,detail:auditSafe(detail),uid:me?.uid||"",role:me?.role||"",name:me?.name||"",at:Date.now()}}
+async function auditLog(action,col,id,detail={}){if(!me)return;const ref=doc(collection(db,"auditLogs"));await setDoc(ref,auditRecord(action,col,id,detail))}
 const RAW={
  async list(col){
   const a=(await getDocs(collection(db,col))).docs.map(d=>({id:d.id,...d.data()}));
   if(PRIV[col]&&auth.currentUser){try{const m={};(await getDocs(collection(db,col+"_private"))).forEach(d=>m[d.id]=d.data());a.forEach(x=>Object.assign(x,m[x.id]||{}))}catch(e){}}
   return a},
  async add(col,o){const id=doc(collection(db,col)).id;await RAW.put(col,{...o,id});return id},
- async put(col,o){const[pu,pr]=split(col,o);const batch=writeBatch(db);batch.set(doc(db,col,o.id),pu);if(PRIV[col])batch.set(doc(db,col+"_private",o.id),pr);await batch.commit();await auditLog("put",col,o.id,{keys:Object.keys(o)})},
- async del(col,id){const batch=writeBatch(db);batch.delete(doc(db,col,id));if(PRIV[col])batch.delete(doc(db,col+"_private",id));if(col=="graves")batch.delete(doc(db,"grave_photos",id));await batch.commit();await auditLog("delete",col,id)},
- async setPhoto(id,data){await setDoc(doc(db,"grave_photos",id),{data});await auditLog("photo_update","grave_photos",id,{size:String(data||"").length})},
+ async put(col,o){const[pu,pr]=split(col,o);const batch=writeBatch(db);batch.set(doc(db,col,o.id),pu);/* অনুপস্থিত private field-কে ফাঁকা ধরে overwrite করা যাবে না; কেবল স্পষ্টভাবে পাঠানো private field-ই লিখবে। */if(PRIV[col]&&Object.keys(pr).length)batch.set(doc(db,col+"_private",o.id),pr,{merge:true});if(me)batch.set(doc(collection(db,"auditLogs")),auditRecord("put",col,o.id,{keys:Object.keys(o)}));await batch.commit()},
+ async del(col,id){const batch=writeBatch(db);batch.delete(doc(db,col,id));if(PRIV[col])batch.delete(doc(db,col+"_private",id));if(col=="graves")batch.delete(doc(db,"grave_photos",id));if(me)batch.set(doc(collection(db,"auditLogs")),auditRecord("delete",col,id));await batch.commit()},
+ async setPhoto(id,data){const batch=writeBatch(db);batch.set(doc(db,"grave_photos",id),{data});if(me)batch.set(doc(collection(db,"auditLogs")),auditRecord("photo_update","grave_photos",id,{size:String(data||"").length}));await batch.commit()},
  async getPhoto(id){const d=await getDoc(doc(db,"grave_photos",id));return d.exists()?d.data().data:""},
  async getCfg(){const d=await getDoc(doc(db,"settings","main"));cfgExists=d.exists();return d.exists()?d.data():{}},
- async setCfg(o){await setDoc(doc(db,"settings","main"),o,{merge:true});await auditLog("settings_update","settings","main",{keys:Object.keys(o||{})})}
+ async setCfg(o){const batch=writeBatch(db);batch.set(doc(db,"settings","main"),o,{merge:true});if(me)batch.set(doc(collection(db,"auditLogs")),auditRecord("settings_update","settings","main",{keys:Object.keys(o||{})}));await batch.commit()}
 };
 const DB={
  list:RAW.list,getPhoto:RAW.getPhoto,getCfg:RAW.getCfg,
@@ -349,6 +351,8 @@ function show(k){openSide(false);if(k=="login")restoreLogin();
  $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k==hl));
 }
 async function load(){
+ if(me)showFails();
+ if(me&&me.role=="super"&&!__synced){__synced=true;await syncReceiptCounters().catch(()=>{})}
  graves=(await DB.list("graves")).sort((a,b)=>(b.burialDate||b.deathDate||"").localeCompare(a.burialDate||a.deathDate||""));
  plots=(await DB.list("plots")).sort((a,b)=>String(a.block||"").localeCompare(String(b.block||""))||String(a.row||"").localeCompare(String(b.row||""))||String(a.plotNo||"").localeCompare(String(b.plotNo||"")));
  cfg=await DB.getCfg();
@@ -384,7 +388,7 @@ function draw(){
  search();drawCom();drawDonors();drawNotices();
  const pc=plotCounts(),hasPlotRegister=plots.length>0;
  const used=hasPlotRegister?pc.occupied:graves.length,total=hasPlotRegister?pc.total:(+cfg.total||0),res=hasPlotRegister?pc.reserved:(+cfg.reserved||0),free=hasPlotRegister?pc.available:Math.max(total-used-res,0),capacityKnown=hasPlotRegister||(cfgExists&&(cfg.total!=null||cfg.reserved!=null));
- const inc=trans.filter(t=>t.type=="income").reduce((a,t)=>a+t.amount,0)+colls.filter(c=>c.status!="void").reduce((a,c)=>a+(+c.amount||0),0),exp=trans.filter(t=>t.type=="expense").reduce((a,t)=>a+t.amount,0);
+ const inc=trans.filter(t=>t.type=="income").reduce((a,t)=>a+t.amount,0)+colls.filter(c=>c.status!="void"&&!c.provisional).reduce((a,c)=>a+(+c.amount||0),0),exp=trans.filter(t=>t.type=="expense").reduce((a,t)=>a+t.amount,0);
  const now=todayStr().slice(0,7);
  const mb=graves.filter(g=>(g.burialDate||g.deathDate||"").startsWith(now)).length;
  const from=dhakaDate(new Date(Date.now()-365*864e5));
@@ -457,17 +461,25 @@ $("q").oninput=search;
 $("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";
  try{await Auth.login($("lem").value,$("pw").value);e.target.reset()}catch(x){$("le").textContent="ইউজারনেম বা পাসওয়ার্ড ভুল"}};
 $("gf").onsubmit=async e=>{e.preventDefault();
- try{const f=$("gph").files[0];let thumb="",full="";if(f){thumb=await readImg(f,160,.6);full=await readImg(f,700,.65)}
-  const deathDate=$("gd").value,burialDate=$("gbur").value;if(!deathDate||!burialDate||burialDate<deathDate){toast("মৃত্যুর তারিখ ও দাফনের তারিখ যাচাই করুন। দাফনের তারিখ মৃত্যুর তারিখের আগে হতে পারবে না।","warn");return}
+ try{const deathDate=$("gd").value,burialDate=$("gbur").value;if(!deathDate||!burialDate||burialDate<deathDate){toast("মৃত্যুর তারিখ ও দাফনের তারিখ যাচাই করুন। দাফনের তারিখ মৃত্যুর তারিখের আগে হতে পারবে না।","warn");release();return}
+  const f=$("gph").files[0];let thumb="",full="";if(f){thumb=await readImg(f,160,.6);full=await readImg(f,700,.65)}
   window.__photoFull=full;const id=await save("graves",{name:$("gn").value.trim(),father:$("gp").value.trim(),gender:$("gg").value,birthDate:$("gb").value,deathDate,burialDate,plot:$("gl").value.trim(),address:$("gad").value.trim(),guardian:$("gq").value.trim(),guardianMobile:fixMobile($("gm").value),...(f?{thumb}:{})});
   if(full&&me.role=="super")await DB.setPhoto(id,full);
   e.target.reset();load()}catch(x){release();if(!x.shown&&!x.cancel)toast("✖ সংরক্ষণ হয়নি","err")}};
+function possibleCollectionIncomeDuplicate(t,rows=colls){
+ if(t.type!=="income")return null;
+ const cat=String(t.category||"").trim(),note=String(t.note||"").trim().toLowerCase();
+ return rows.find(c=>c.status!=="void"&&!c.provisional&&String(c.date||"")===String(t.date||"")&&Number(c.amount)===Number(t.amount)&&
+  (String(c.purpose||"").trim()===cat||(!note?false:String(c.payerName||"").trim().toLowerCase()===note)));
+}
 $("tf").onsubmit=async e=>{e.preventDefault();
- const date=$("td").value;await save("transactions",{type:$("tt").value,category:$("tc").value.trim(),amount:+$("ta").value,date,note:$("tn").value.trim(),receipt:await nextTransReceipt(date)});
+ const date=$("td").value,entry={type:$("tt").value,category:$("tc").value.trim(),amount:+eng($("ta").value),date,note:$("tn").value.trim()};
+  const dup=possibleCollectionIncomeDuplicate(entry);if(dup){toast("এই তারিখ ও টাকার একটি অনুমোদিত কালেকশন ইতিমধ্যে আয় হিসেবে লেজারে আছে (রসিদ "+(dup.receipt||dup.id)+")। একই টাকা আবার আয় হিসেবে যোগ করবেন না।","err");return}
+  await save("transactions",{...entry,receipt:await nextTransReceipt(date)});
  e.target.reset();load()};
 $("sf").onsubmit=async e=>{e.preventDefault();
  const total=Number($("st").value)||0,reserved=Number($("ss").value)||0,opening=Number($("so").value)||0;
- if(total<0||reserved<0||reserved>total||!Number.isFinite(opening)){toast("মোট প্লট ও সংরক্ষিত প্লটের সংখ্যা যাচাই করুন; সংরক্ষিত প্লট মোট প্লটের বেশি হতে পারবে না","warn");return}
+ if(total<0||reserved<0||reserved>total||!Number.isFinite(opening)){toast("মোট প্লট ও সংরক্ষিত প্লটের সংখ্যা যাচাই করুন; সংরক্ষিত প্লট মোট প্লটের বেশি হতে পারবে না","warn");release();return}
  await DB.setCfg({...cfg,name:$("sn").value.trim(),total,reserved,opening,font:$("sfont").value});
  load()};
 function dl(name,text,type){const a=document.createElement("a");const u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
@@ -516,7 +528,7 @@ async function W(fn,o={}){
   if(res===QUEUED){
    if(o.noQueue){p.catch(()=>{});throw new Error("timeout")}
    queued=true;pendingQ++;res=undefined;
-   p.then(()=>{pendingQ--;toast("✔ ডিভাইসে রাখা তথ্য সার্ভারে পাঠানো হয়েছে","ok")},e=>{pendingQ--;toast("✖ পাঠানো যায়নি: "+errMsg(e),"err")});
+   p.then(()=>{pendingQ--;toast("✔ ডিভাইসে রাখা তথ্য সার্ভারে পাঠানো হয়েছে","ok")},e=>{pendingQ--;logFail(errMsg(e));toast("✖ পাঠানো যায়নি: "+errMsg(e),"err")});
   }
  }catch(e){ov.style.display="none";busyW=false;release();if(e&&typeof e=="object")e.shown=true;toast("✖ "+(o.fail||"সম্পন্ন হয়নি")+": "+errMsg(e),"err");throw e}
  ov.style.display="none";busyW=false;release();
@@ -527,7 +539,7 @@ document.addEventListener("submit",e=>{const f=e.target;
  if(f.dataset.bz){e.preventDefault();e.stopImmediatePropagation();toast("আগের তথ্য সংরক্ষণ হচ্ছে, অপেক্ষা করুন","warn");return}
  const b=f.querySelector("button.b");f.dataset.bz="1";
  if(b){b.disabled=true;b.dataset.old=b.textContent;b.textContent="⏳ অপেক্ষা করুন…"}
- window.__release=()=>{delete f.dataset.bz;if(b){b.disabled=false;if(b.textContent.startsWith("⏳"))b.textContent=b.dataset.old}}},true);
+ window.__release=()=>{delete f.dataset.bz;if(b){b.disabled=false;if(b.textContent.startsWith("⏳"))b.textContent=b.dataset.old}};/* ভ্যালিডেশন-এ early return হলে W() চলে না; তখনও বাটন আনলক হবে। */setTimeout(()=>{if(!busyW&&f.dataset.bz)release()},15000)},true);
 addEventListener("unhandledrejection",e=>{const r=e.reason;e.preventDefault();release();
  if(r&&(r.cancel||r.shown))return;
  toast("✖ সমস্যা: "+errMsg(r),"err")});
@@ -563,17 +575,50 @@ function drawPend(){
  document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>approve(b.dataset.ap));
  document.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>rejectP(b.dataset.rj));
 }
-function validatePending(p){const d=p.data||{};if(!p.col||!d||typeof d!="object")throw new Error("Pending ডেটা কাঠামো সঠিক নয়");
- if(p.action=="edit"&&!d.id)throw new Error("Edit-এ ID নেই");
- if(p.col=="collections"&&(!(Number(d.amount)>0)||Number(d.amount)>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date||""))||!String(d.purpose||"").trim()||!String(d.payerName||"").trim()||!String(d.receipt||"").trim()))throw new Error("কালেকশনের নাম, উদ্দেশ্য, বৈধ তারিখ, রসিদ ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
- if(p.col=="notices"&&(!String(d.title||"").trim()||!String(d.body||"").trim()||!String(d.date||"")))throw new Error("নোটিশের শিরোনাম, বিবরণ ও তারিখ আবশ্যক");
- if(p.col=="plots"&&(!String(d.plotNo||"").trim()||!["available","reserved","maintenance"].includes(d.status)))throw new Error("প্লট নম্বর ও বৈধ অবস্থা আবশ্যক");if(p.col=="plots"&&plots.some(x=>x.id!==d.id&&plotKey(x.plotNo)===plotKey(d.plotNo)))throw new Error("এই প্লট নম্বর আগে থেকেই রেজিস্টারে আছে");
- if(p.col=="transactions"&&(!(Number(d.amount)>0)||Number(d.amount)>100000000||!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date||""))||!String(d.category||"").trim()||! ["income","expense"].includes(d.type)))throw new Error("আয়/ব্যয়ের খাত, বৈধ তারিখ, ধরন ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
- if(["members","graves","committee","donors"].includes(p.col)&&!String(d.name||"").trim())throw new Error("নাম আবশ্যক");
+async function validatePending(p){
+if(p&&p.photo&&!safeSrc(p.photo))throw new Error("ছবির ফাইল বৈধ নয়");
+ const allowed=["graves","members","committee","donors","transactions","collections","notices","plots"];
+ const d=p&&p.data;
+ if(!p||!allowed.includes(p.col)||!d||typeof d!=="object"||Array.isArray(d))throw new Error("Pending ডেটা কাঠামো সঠিক নয় বা অনুমোদিত তালিকার বাইরে");
+ if(p.action&&p.action!=="edit"&&p.action!=="create")throw new Error("Pending action বৈধ নয়");
+ if(!String(d.id||"").trim()||(p.action!=="edit"&&d.id!==p.id))throw new Error("Pending ID ও রেকর্ড ID মিলছে না");
+ const liveSnap=await getDocs(collection(db,p.col)),live=liveSnap.docs.map(x=>({id:x.id,...x.data()}));
+ if(p.action==="edit"&&!live.some(x=>x.id===d.id))throw new Error("সম্পাদনার মূল রেকর্ডটি আর নেই; নতুন করে যাচাই করুন");
+ const livePlots=p.col==="graves"? (await getDocs(collection(db,"plots"))).docs.map(x=>({id:x.id,...x.data()})):plots;
+ const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))&&(()=>{const x=new Date(v+"T00:00:00Z");return !Number.isNaN(+x)&&x.toISOString().slice(0,10)===v})();
+ if(p.action==="edit"&&!d.id)throw new Error("Edit-এ ID নেই");
+ if(p.col==="collections"){
+  if(!(Number(d.amount)>0)||Number(d.amount)>100000000||!validDate(d.date)||!String(d.purpose||"").trim()||!String(d.payerName||"").trim()||!String(d.receipt||"").trim())throw new Error("কালেকশনের নাম, উদ্দেশ্য, বৈধ তারিখ, রসিদ ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
+  if(live.some(x=>x.id!==d.id&&x.receipt===d.receipt))throw new Error("এই কালেকশন রসিদ নম্বর আগে থেকেই আছে");
  }
+ if(p.col==="notices"&&(!String(d.title||"").trim()||!String(d.body||"").trim()||!validDate(d.date)))throw new Error("নোটিশের শিরোনাম, বিবরণ ও বৈধ তারিখ আবশ্যক");
+ if(p.col==="plots"){
+  if(!String(d.plotNo||"").trim()||!["available","reserved","maintenance"].includes(d.status))throw new Error("প্লট নম্বর ও বৈধ অবস্থা আবশ্যক");
+  if(live.some(x=>x.id!==d.id&&plotKey(x.plotNo)===plotKey(d.plotNo)))throw new Error("এই প্লট নম্বর আগে থেকেই রেজিস্টারে আছে");
+ }
+ if(p.col==="transactions"){
+  if(!(Number(d.amount)>0)||Number(d.amount)>100000000||!validDate(d.date)||!String(d.category||"").trim()||!["income","expense"].includes(d.type))throw new Error("আয়/ব্যয়ের খাত, বৈধ তারিখ, ধরন ও ০-এর বেশি (সর্বোচ্চ ১০ কোটি) টাকা আবশ্যক");
+  if(d.receipt&&live.some(x=>x.id!==d.id&&x.receipt===d.receipt))throw new Error("এই আয়-ব্যয় রসিদ নম্বর আগে থেকেই আছে");
+   if(possibleCollectionIncomeDuplicate(d))throw new Error("একই তারিখ/টাকার অনুমোদিত কালেকশন ইতিমধ্যে আয় হিসেবে গণনা হয়েছে; দ্বৈত আয় যোগ করা যাবে না");
+ }
+ if(["members","graves","committee","donors"].includes(p.col)&&!String(d.name||"").trim())throw new Error("নাম আবশ্যক");
+ if(p.col==="members"){
+  if(d.amount!=null&&(!Number.isFinite(Number(d.amount))||Number(d.amount)<0))throw new Error("সদস্য চাঁদা শূন্য বা তার বেশি হতে হবে");
+  if(d.nid&&live.some(x=>x.id!==d.id&&x.nid===d.nid))throw new Error("এই এনআইডি অন্য সদস্যের নামে আগে থেকেই আছে");
+ }
+ if(p.col==="graves"){
+  if(!String(d.plot||"").trim()||!validDate(d.deathDate)||!validDate(d.burialDate)||d.burialDate<d.deathDate)throw new Error("দাফনের নাম, প্লট, মৃত্যুর তারিখ ও সঠিক দাফনের তারিখ আবশ্যক; দাফনের তারিখ মৃত্যুর আগে হতে পারবে না");
+  if(live.some(x=>x.id!==d.id&&plotKey(x.plot)===plotKey(d.plot)))throw new Error("এই প্লট/কবর নম্বরে অন্য দাফন রেকর্ড আছে");
+  const plot=livePlots.find(x=>plotKey(x.plotNo)===plotKey(d.plot));
+  if(plot&&plot.status==="maintenance")throw new Error("প্লটটি রক্ষণাবেক্ষণে আছে; দাফন অনুমোদন করা যাবে না");
+ }
+}
 async function approve(id){const p=pend.find(x=>x.id==id);if(!p)return;
- try{validatePending(p)}catch(e){toast("অনুমোদন করা যাবে না: "+e.message,"err");return}
- await W(async()=>{const d={...p.data};if(p.action=="edit"){await RAW.put(p.col,d);if(p.photo)await RAW.setPhoto(d.id,p.photo);await auditLog("approve_edit",p.col,d.id,{pendingId:id,byUid:p.byUid,old:p.old||{},new:d});await deleteDoc(doc(db,"pending",id));return}
+ try{await validatePending(p)}catch(e){toast("অনুমোদন করা যাবে না: "+e.message,"err");return}
+ await W(async()=>{const d={...p.data};if(p.action=="edit"){
+   /* ইনপুট অ্যাডমিন private ডকুমেন্ট পড়তে না পারলে ফর্মে ফাঁকা placeholder আসতে পারে। পুরোনো মান জানা না থাকলে ফাঁকা placeholder দিয়ে তা মুছবে না। */
+   (PRIV[p.col]||[]).forEach(k=>{if((p.old||{})[k]==null&&(d[k]===""||d[k]==null))delete d[k]});
+   await RAW.put(p.col,d);if(p.photo)await RAW.setPhoto(d.id,p.photo);await auditLog("approve_edit",p.col,d.id,{pendingId:id,byUid:p.byUid,changedKeys:Object.keys(d)});await deleteDoc(doc(db,"pending",id));return}
   if(p.col=="members"){Object.assign(d,await allocateMemberIds(d.villageCode))}
   if(p.col=="plots"){d.id="plot-"+encodeURIComponent(plotKey(d.plotNo))}
   if(p.col=="transactions")d.receipt=await nextTransReceipt(d.date);
@@ -609,28 +654,37 @@ $("memcsv").onclick=()=>{const rows=[["ক্রমিক","নাম","পি�
 const dhakaDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const todayStr=()=>dhakaDate(new Date());
 const yearOf=d=>+String(d||"").slice(0,4)||0;
-async function nextReceipt(date){const ym=date.slice(0,4)+date.slice(5,7);const ref=doc(db,"counters",ym);
- return runTransaction(db,async tx=>{const s=await tx.get(ref);const n=(s.exists()?s.data().n:0)+1;tx.set(ref,{n,updatedAt:Date.now(),kind:"collection"});return ym+String(n).padStart(3,"0")})}
-async function nextTransReceipt(date){const ym=String(date||todayStr()).slice(0,4)+String(date||todayStr()).slice(5,7);const ref=doc(db,"counters","trans-"+ym);return runTransaction(db,async tx=>{const s=await tx.get(ref);const n=(s.exists()?s.data().n:0)+1;tx.set(ref,{n,updatedAt:Date.now(),kind:"transaction"});return "R-"+ym+String(n).padStart(3,"0")})}
+async function nextReceipt(date){
+ const ym=String(date||"").slice(0,4)+String(date||"").slice(5,7);if(!/^\d{6}$/.test(ym))throw new Error("রসিদের তারিখ সঠিক নয়");
+ const ref=doc(db,"counters",ym),start=ym.slice(0,4)+"-"+ym.slice(4)+"-01",end=dhakaDate(new Date(Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4)),1,12)));
+ const rows=await getDocs(query(collection(db,"collections"),where("date",">=",start),where("date","<",end)));let max=0;rows.forEach(d=>{const r=String(d.data().receipt||"");if(r.startsWith(ym)){const n=Number(r.slice(6));if(Number.isInteger(n))max=Math.max(max,n)}});
+ return runTransaction(db,async tx=>{const snap=await tx.get(ref),n=Math.max(Number(snap.exists()?snap.data().n:0)||0,max)+1;tx.set(ref,{n,updatedAt:Date.now(),kind:"collection"});return ym+String(n).padStart(3,"0")})
+}
+async function nextTransReceipt(date){
+ const dt=String(date||todayStr()),ym=dt.slice(0,4)+dt.slice(5,7);if(!/^\d{6}$/.test(ym))throw new Error("রসিদের তারিখ সঠিক নয়");
+ const ref=doc(db,"counters","trans-"+ym),start=ym.slice(0,4)+"-"+ym.slice(4)+"-01",end=dhakaDate(new Date(Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4)),1,12)));
+ const rows=await getDocs(query(collection(db,"transactions"),where("date",">=",start),where("date","<",end)));let max=0;rows.forEach(d=>{const r=String(d.data().receipt||"").replace(/^R-/,"");if(r.startsWith(ym)){const n=Number(r.slice(6));if(Number.isInteger(n))max=Math.max(max,n)}});
+ return runTransaction(db,async tx=>{const snap=await tx.get(ref),n=Math.max(Number(snap.exists()?snap.data().n:0)||0,max)+1;tx.set(ref,{n,updatedAt:Date.now(),kind:"transaction"});return "R-"+ym+String(n).padStart(3,"0")})
+}
 function fillKmem(){const cur=$("kmem").value;
- $("kmem").innerHTML='<option value="">সদস্য বেছে নিন</option>'+members.filter(m=>!$("kvil").value.trim()||(m.village||"").includes($("kvil").value.trim())).map(m=>`<option value="${m.id}">${midOf(m)} · ${esc(m.name)}${m.village?" ("+esc(m.village)+")":""}</option>`).join("");
+ $("kmem").innerHTML='<option value="">সদস্য বেছে নিন</option>'+members.filter(m=>m.active!==false&&(!$("kvil").value.trim()||(m.village||"").includes($("kvil").value.trim()))).map(m=>`<option value="${m.id}">${midOf(m)} · ${esc(m.name)}${m.village?" ("+esc(m.village)+")":""}</option>`).join("");
  $("kmem").value=cur}
 $("kt").onchange=()=>{const mem=$("kt").value=="সদস্য";$("kmem").style.display=mem?"":"none";["kn","km","ka2"].forEach(i=>$(i).style.display=mem?"none":"")};
 $("kmem").onchange=()=>{const m=members.find(x=>x.id==$("kmem").value);if(m&&!$("kam").value)$("kam").value=m.amount};
 $("kt").onchange();$("kd").value=todayStr();$("dy").value=yearOf(todayStr());
 $("kf").onsubmit=async e=>{e.preventDefault();
  const mem=$("kt").value=="সদস্য",amt=+eng($("kam").value),date=$("kd").value;
- if(!(amt>0)||!Number.isFinite(amt)||amt>100000000){toast("সঠিক টাকার পরিমাণ লিখুন (০-এর বেশি, সর্বোচ্চ ১০ কোটি)","warn");return}
- if(!date){toast("তারিখ লিখুন","warn");return}
- if(date>todayStr()&&!confirm("ভবিষ্যতের তারিখে রসিদ হচ্ছে। চালিয়ে যাবেন?"))return;
+ if(!(amt>0)||!Number.isFinite(amt)||amt>100000000){toast("সঠিক টাকার পরিমাণ লিখুন (০-এর বেশি, সর্বোচ্চ ১০ কোটি)","warn");release();return}
+ if(!date){toast("তারিখ লিখুন","warn");release();return}
+ if(date>todayStr()&&!confirm("ভবিষ্যতের তারিখে রসিদ হচ্ছে। চালিয়ে যাবেন?")){release();return};
  let payer;
- if(mem){const m=members.find(x=>x.id==$("kmem").value);if(!m){toast("সদস্য বেছে নিন","warn");return}
-  const yy=+$("kyr").value||yearOf(date);if($("kp").value=="চাঁদা"){const fee=feeFor(m,yy);const paid=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&!c.provisional&&c.purpose=="চাঁদা"&&+c.forYear==yy).reduce((a,c)=>a+(+c.amount||0),0);if(fee>0&&paid+amt>fee&&!confirm(`সতর্কতা: ${yy} সালের ধার্য ${tk(fee)}, আগে জমা ${tk(paid)}, নতুন জমাসহ ${tk(paid+amt)}। ধার্যের বেশি জমা হচ্ছে। তবুও রসিদ কাটবেন?`))return;}
-  const dup=colls.some(c=>c.status!="void"&&!c.provisional&&c.memberId==m.id&&c.purpose==$("kp").value&&+c.forYear==yy&&+c.amount==amt&&c.date==date);if(dup){toast("একই সদস্য, বছর, উদ্দেশ্য, টাকা ও তারিখে একটি রসিদ আগে আছে। ডুপ্লিকেট এড়াতে নতুন রসিদ বাতিল করা হয়েছে","err");return}
+ if(mem){const m=members.find(x=>x.id==$("kmem").value);if(!m){toast("সদস্য বেছে নিন","warn");release();return}
+  const yy=+$("kyr").value||yearOf(date);if($("kp").value=="চাঁদা"){const fee=feeFor(m,yy);const paid=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&!c.provisional&&c.purpose=="চাঁদা"&&+c.forYear==yy).reduce((a,c)=>a+(+c.amount||0),0);if(fee>0&&paid+amt>fee&&!confirm(`সতর্কতা: ${yy} সালের ধার্য ${tk(fee)}, আগে জমা ${tk(paid)}, নতুন জমাসহ ${tk(paid+amt)}। ধার্যের বেশি জমা হচ্ছে। তবুও রসিদ কাটবেন?`)){release();return}}
+  const dup=colls.some(c=>c.status!="void"&&!c.provisional&&c.memberId==m.id&&c.purpose==$("kp").value&&+c.forYear==yy&&+c.amount==amt&&c.date==date);if(dup){toast("একই সদস্য, বছর, উদ্দেশ্য, টাকা ও তারিখে একটি রসিদ আগে আছে। ডুপ্লিকেট এড়াতে নতুন রসিদ বাতিল করা হয়েছে","err");release();return}
   payer={memberId:m.id,memberSerial:m.serial,payerName:m.name,mobile:m.mobile||"",address:m.village||"",type:"সদস্য"}}
- else{const n=$("kn").value.trim();if(!n){toast("নাম লিখুন","warn");return}
+ else{const n=$("kn").value.trim();if(!n){toast("নাম লিখুন","warn");release();return}
   payer={memberId:"",memberSerial:"",payerName:n,mobile:fixMobile($("km").value),address:$("ka2").value.trim(),type:"বাইরের ব্যক্তি"}}
- if(!navigator.onLine){toast("রসিদ নম্বরের জন্য ইন্টারনেট লাগবে। ইন্টারনেট চালু করে আবার চেষ্টা করুন","warn");return}
+ if(!navigator.onLine){toast("রসিদ নম্বরের জন্য ইন্টারনেট লাগবে। ইন্টারনেট চালু করে আবার চেষ্টা করুন","warn");release();return}
  const rec={...payer,purpose:$("kp").value,forYear:+$("kyr").value||yearOf(date),amount:amt,date,collector:me.name,collectorUid:me.uid,note:$("kno").value.trim(),status:"active",createdAt:Date.now()};
  await W(async()=>{rec.receipt=await nextReceipt(date);rec.id=doc(collection(db,"collections")).id;
   if(me.role=="super"){rec.provisional=false;await RAW.put("collections",rec)}
@@ -654,7 +708,7 @@ async function voidColl(id){const c=colls.find(x=>x.id==id);if(!c)return;
 
 const feeFor=(m,y)=>+(m.amountByYear&&m.amountByYear[y]!=null?m.amountByYear[y]:(cfg.memberFeeByYear&&cfg.memberFeeByYear[y]!=null?cfg.memberFeeByYear[y]:m.amount))||0;
 function memberStat(m,upto){const sy=yearOf(m.joinDate)||yearOf(todayStr());
- const ch=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&c.purpose=="চাঁদা");const rows=[];
+ const ch=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&!c.provisional&&c.purpose=="চাঁদা");const rows=[];
  for(let y=sy;y<=upto;y++){const due=feeFor(m,y);const paid=ch.filter(c=>+c.forYear==y).reduce((a,c)=>a+(+c.amount||0),0);rows.push({y,due,paid,bal:due-paid})}
  return rows}
 function yearTable(rows){return `<div class="wrap"><table><tr><th>বছর</th><th>ধার্য</th><th>জমা</th><th>অবস্থা</th></tr>${rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${tk(r.due)}</td><td>${tk(r.paid)}</td><td>${r.bal<=0?"পরিশোধিত":r.paid>0?"আংশিক, বাকি "+tk(r.bal):"বাকি"}</td></tr>`).join(""):'<tr><td colspan="4" class="mu">এখনো কোনো বছরের হিসাব নেই</td></tr>'}</table></div>`}
@@ -686,8 +740,8 @@ function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLow
 $("hq").oninput=histSearch;
 
 function dueList(year){const rows=[];
- members.forEach(m=>{const sy=yearOf(m.joinDate)||year;let owed=0;for(let yy=sy;yy<=year;yy++)owed+=feeFor(m,yy);
-  const paid=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&c.purpose=="চাঁদা"&&+c.forYear<=year).reduce((a,c)=>a+(+c.amount||0),0);
+ members.filter(m=>m.active!==false).forEach(m=>{const sy=yearOf(m.joinDate)||year;let owed=0;for(let yy=sy;yy<=year;yy++)owed+=feeFor(m,yy);
+  const paid=colls.filter(c=>c.memberId==m.id&&c.status!="void"&&!c.provisional&&c.purpose=="চাঁদা"&&+c.forYear<=year).reduce((a,c)=>a+(+c.amount||0),0);
   if(owed-paid>0&&(!$("dvil").value.trim()||(m.village||"").includes($("dvil").value.trim())))rows.push({m,owed,paid,bal:owed-paid})});
  return rows}
 function drawDue(){const y=+$("dy").value||yearOf(todayStr());const rows=dueList(y);
@@ -801,11 +855,11 @@ function ageText(g){
  if(m<0){y--;m+=12}
  return y>0?`${bn(y)} বছর`+(m?` ${bn(m)} মাস`:""):m>0?`${bn(m)} মাস`:`${bn(dd)} দিন`}
 const amt=d=>{const v=String(d.value??"").trim(),u=d.kind=="জমি"?"শতক":"টাকা";return /^[\d.,০-৯]+$/.test(v)?`${bn(parseFloat(eng(v).replace(/,/g,"")))} ${u}`:esc(v)};
-const thumb=g=>g.thumb?`<img class="th" src="${g.thumb}" data-v="${g.id}" alt="">`:"—";
+const thumb=g=>g.thumb?`<img class="th" src="${safeSrc(g.thumb)}" data-v="${g.id}" alt="">`:"—";
 function readImg(f,mx,ql){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;
  im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",ql))};im.src=r.result};r.readAsDataURL(f)})}
 async function showGrave(id){const g=graves.find(x=>x.id==id);if(!g)return;
- const body=ph=>(ph?`<img src="${ph}" style="max-width:100%;border-radius:10px;margin-bottom:10px" alt="">`:"")+
+ const body=ph=>(ph?`<img src="${safeSrc(ph)}" style="max-width:100%;border-radius:10px;margin-bottom:10px" alt="">`:"")+
   `<h2>${esc(g.name)}</h2><p style="line-height:1.9;margin:0">পিতা/স্বামী: ${esc(g.father)||"—"}<br>জন্ম: ${esc(g.birthDate)||"—"}<br>মৃত্যু: ${esc(g.deathDate)||"—"}<br>দাফন: ${esc(g.burialDate||g.deathDate)||"—"}<br>বয়স: ${ageText(g)}<br>প্লট / কবর নং: <b>${esc(g.plot)}</b><br>ঠিকানা: ${esc(g.address)||"—"}</p><button class="b" style="margin-top:12px">বন্ধ করুন</button>`;
  $("lbc").dataset.id=id;$("lbc").innerHTML=body(g.thumb);$("lb").style.display="flex";
  if(g.thumb){try{const full=await DB.getPhoto(id);if(full&&$("lbc").dataset.id==id&&$("lb").style.display=="flex")$("lbc").innerHTML=body(full)}catch(e){}}}
@@ -822,7 +876,7 @@ function drawNotices(){
 $("noticeDate").value=todayStr();
 $("noticeForm").onsubmit=async e=>{e.preventDefault();
  const title=$("noticeTitle").value.trim(),body=$("noticeBody").value.trim(),date=$("noticeDate").value;
- if(!title||!body||!date){toast("নোটিশের শিরোনাম, বিবরণ ও তারিখ দিন","warn");return}
+ if(!title||!body||!date){toast("নোটিশের শিরোনাম, বিবরণ ও তারিখ দিন","warn");release();return}
  try{await save("notices",{title,body,date,active:$("noticeActive").value==="true",createdAt:Date.now()});e.target.reset();$("noticeDate").value=todayStr();$("noticeActive").value="true";await load()}
  catch(x){if(!x.shown&&!x.cancel)toast("নোটিশ সংরক্ষণ হয়নি: "+errMsg(x),"err")}
 };
@@ -835,7 +889,7 @@ function drawDonors(){
  const money=d.filter(x=>x.kind=="টাকা").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
  $("dcount").textContent=`(${bn(d.length)} জন · নথিভুক্ত জমি ${bn(land)} শতক · অর্থ ${tk(money)})`;
  $("dpub").innerHTML="<tr><th>ক্রমিক</th><th>নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>"+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
-  (d.length?d.map((x,i)=>`<tr><td>${bn(i+1)}</td><td>${x.photo?`<img src="${x.photo}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(x.name)}</td><td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join(""):'<tr><td colspan="7" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>');
+  (d.length?d.map((x,i)=>`<tr><td>${bn(i+1)}</td><td>${x.photo?`<img src="${safeSrc(x.photo)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(x.name)}</td><td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join(""):'<tr><td colspan="7" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>');
  drawDonorHistory();
 }
 function drawDonorHistory(){
@@ -850,7 +904,7 @@ const rank=p=>{const i=POSTS.indexOf(p);return i<0?99:i};
 const cmSorted=()=>[...committee].sort((a,b)=>rank(a.post)-rank(b.post)||(a.createdAt||0)-(b.createdAt||0));
 function drawCom(){
  const c=cmSorted();
- $("cml").innerHTML=c.length?c.map(m=>`<div class="pc">${m.photo?`<img class="av" src="${m.photo}" alt="" style="object-fit:cover;padding:0">`:`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join(""):'<p class="mu">কমিটির তথ্য এখনো যোগ করা হয়নি।</p>';
+ $("cml").innerHTML=c.length?c.map(m=>`<div class="pc">${m.photo?`<img class="av" src="${safeSrc(m.photo)}" alt="" style="object-fit:cover;padding:0">`:`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join(""):'<p class="mu">কমিটির তথ্য এখনো যোগ করা হয়নি।</p>';
 }
 function reconciliationReport(){
  const activeColl=colls.filter(c=>c.status!="void"&&!c.provisional);const paid=activeColl.reduce((a,c)=>a+(Number(c.amount)||0),0);
@@ -861,7 +915,8 @@ function reconciliationReport(){
  const dupKeys=new Map();activeColl.forEach(c=>{const k=[c.memberId||c.payerName,c.purpose,c.forYear,c.amount,c.date].join("|");dupKeys.set(k,(dupKeys.get(k)||0)+1)});const dupRecords=[...dupKeys.values()].filter(n=>n>1).length;
  const years=[...new Set(activeColl.filter(c=>c.purpose=="চাঁদা"&&c.forYear).map(c=>Number(c.forYear)))].sort((a,b)=>a-b);
  const yearLines=years.map(y=>{const collected=activeColl.filter(c=>c.purpose=="চাঁদা"&&Number(c.forYear)==y).reduce((a,c)=>a+(Number(c.amount)||0),0);const dues=members.reduce((a,m)=>{const sy=yearOf(m.joinDate)||y;return a+(y>=sy?feeFor(m,y):0)},0);return `${y} সাল: ধার্য-সমষ্টি (আনুমানিক) ${tk(dues)}, চাঁদা জমা ${tk(collected)}, পার্থক্য ${tk(dues-collected)}`});
- const total=(Number(cfg.opening)||0)+incomes+paid-expenses;
+ const duplicatedIncome=trans.filter(t=>possibleCollectionIncomeDuplicate(t)).map(t=>t.receipt||t.id);
+  const total=(Number(cfg.opening)||0)+incomes+paid-expenses;
  // Member identity is village-code + village-local member number (MID), e.g. 60-034.
  // A legacy serial may repeat across different villages; do not treat it as a duplicate member ID.
  const midGroups=new Map();members.forEach(m=>{const k=String(m.mid||"");if(k)midGroups.set(k,(midGroups.get(k)||0)+1)});
@@ -871,14 +926,14 @@ function reconciliationReport(){
  const duplicateSerials=[...serialGroups].filter(([,n])=>n>1).map(([k])=>k);
  const unknownVillage=members.filter(m=>m.villageCode&&!villages.some(v=>v.code==m.villageCode)).length;
  const pc=plotCounts();
- const lines=["জান্নাতুন নাঈম কবরস্থান: Ledger Reconciliation ও অসংগতি রিপোর্ট",new Date().toLocaleString("bn-BD"),"",`অনুমোদিত সক্রিয় কালেকশন: ${activeColl.length}`,`কালেকশন মোট: ${tk(paid)}`,`আয়: ${tk(incomes)}`,`ব্যয়: ${tk(expenses)}`,`Opening + Income + Collections - Expense: ${tk(total)}`,`ডুপ্লিকেট রসিদ নম্বর: ${dups.length?dups.join(", "):"নেই"}`,`একই বৈশিষ্ট্যের সম্ভাব্য ডুপ্লিকেট: ${dupRecords}`,`অসম্পূর্ণ/অস্বাভাবিক কালেকশন: ${bad.length}`,`সদস্য-সংযুক্ত রসিদে সদস্য ID মেলেনি: ${mismatch.length}`,`সদস্য ID পদ্ধতি: গ্রাম/মহল্লা কোড + ঐ গ্রামের সদস্য নম্বর (MID)`, `ডুপ্লিকেট সদস্য ID (MID): ${duplicateMids.length?duplicateMids.join(", "):"নেই"}`,`ডুপ্লিকেট পুরোনো Serial: ${duplicateSerials.length?duplicateSerials.join(", "):"নেই"}`,`গ্রাম কোডের সঙ্গে না-মেলা সদস্য: ${unknownVillage}`,`কমিটি তালিকায় পদবিহীন role-যুক্ত রেকর্ড: ${committeeStaffLike}`,`Plot Register: ${pc.total} টি`,`Plot Register-এ না-মেলা দাফন: ${pc.unmatched}`,`settings/main: ${cfgExists?"আছে":"নেই"}`,"", "বছরভিত্তিক চাঁদা (সদস্য join-year/fee-এর উপর আনুমানিক ধার্য; exemption/partial year ধরে না):",...(yearLines.length?yearLines:["চাঁদার বছরভিত্তিক রেকর্ড নেই"]),"","সমস্যাযুক্ত রেকর্ডের বিস্তারিত:",...dups.map(x=>"ডুপ্লিকেট রসিদ: "+x),...bad.map(c=>`Collection ${c.id}: অসম্পূর্ণ ক্ষেত্র/টাকা/date/receipt`),...mismatch.map(c=>`Collection ${c.receipt||c.id}: সদস্য ID অনুপস্থিত বা সদস্য খুঁজে পাওয়া যায়নি`)];
+ const lines=["জান্নাতুন নাঈম কবরস্থান: Ledger Reconciliation ও অসংগতি রিপোর্ট",new Date().toLocaleString("bn-BD"),"",`অনুমোদিত সক্রিয় কালেকশন: ${activeColl.length}`,`কালেকশন মোট: ${tk(paid)}`,`আয়: ${tk(incomes)}`,`ব্যয়: ${tk(expenses)}`,`Opening + Income + Collections - Expense: ${tk(total)}`,`ডুপ্লিকেট রসিদ নম্বর: ${dups.length?dups.join(", "):"নেই"}`,`একই বৈশিষ্ট্যের সম্ভাব্য ডুপ্লিকেট: ${dupRecords}`,`কালেকশনের সঙ্গে সম্ভাব্য দ্বৈত Income Transaction: ${duplicatedIncome.length}`,`অসম্পূর্ণ/অস্বাভাবিক কালেকশন: ${bad.length}`,`সদস্য-সংযুক্ত রসিদে সদস্য ID মেলেনি: ${mismatch.length}`,`সদস্য ID পদ্ধতি: গ্রাম/মহল্লা কোড + ঐ গ্রামের সদস্য নম্বর (MID)`, `ডুপ্লিকেট সদস্য ID (MID): ${duplicateMids.length?duplicateMids.join(", "):"নেই"}`,`ডুপ্লিকেট পুরোনো Serial: ${duplicateSerials.length?duplicateSerials.join(", "):"নেই"}`,`গ্রাম কোডের সঙ্গে না-মেলা সদস্য: ${unknownVillage}`,`কমিটি তালিকায় পদবিহীন role-যুক্ত রেকর্ড: ${committeeStaffLike}`,`Plot Register: ${pc.total} টি`,`Plot Register-এ না-মেলা দাফন: ${pc.unmatched}`,`settings/main: ${cfgExists?"আছে":"নেই"}`,"", "বছরভিত্তিক চাঁদা (সদস্য join-year/fee-এর উপর আনুমানিক ধার্য; exemption/partial year ধরে না):",...(yearLines.length?yearLines:["চাঁদার বছরভিত্তিক রেকর্ড নেই"]),"","সমস্যাযুক্ত রেকর্ডের বিস্তারিত:",...dups.map(x=>"ডুপ্লিকেট রসিদ: "+x),...duplicatedIncome.map(x=>"সম্ভাব্য দ্বৈত Income Transaction: "+x),...bad.map(c=>`Collection ${c.id}: অসম্পূর্ণ ক্ষেত্র/টাকা/date/receipt`),...mismatch.map(c=>`Collection ${c.receipt||c.id}: সদস্য ID অনুপস্থিত বা সদস্য খুঁজে পাওয়া যায়নি`)];
  const box=document.getElementById("auditReport");if(box)box.textContent=lines.join("\n");
  }
-async function showAuditLogs(){const box=$("auditLogsView");if(!box)return;box.textContent="Log লোড হচ্ছে…";try{const a=(await getDocs(query(collection(db,"auditLogs"),orderBy("at","desc"),limit(100)))).docs.map(d=>({id:d.id,...d.data()}));box.textContent=a.length?a.map(x=>`${new Date(x.at||0).toLocaleString("bn-BD")} | ${x.name||x.uid||""} (${x.role||""}) | ${x.action} | ${x.col}/${x.id} | ${JSON.stringify(x.detail||{})}`).join("\n"):"Log নেই"}catch(e){box.textContent="Log পড়া যায়নি: "+errMsg(e)}}
+// Firestore Security Rules server-side policy; client-side role checks are not a substitute.\nasync function showAuditLogs(){const box=$("auditLogsView");if(!box)return;box.textContent="Log লোড হচ্ছে…";try{const a=(await getDocs(query(collection(db,"auditLogs"),orderBy("at","desc"),limit(100)))).docs.map(d=>({id:d.id,...d.data()}));box.textContent=a.length?a.map(x=>`${new Date(x.at||0).toLocaleString("bn-BD")} | ${x.name||x.uid||""} (${x.role||""}) | ${x.action} | ${x.col}/${x.id} | ${JSON.stringify(x.detail||{})}`).join("\n"):"Log নেই"}catch(e){box.textContent="Log পড়া যায়নি: "+errMsg(e)}}
 
 function drawSetup(){
  const ar=document.getElementById("runAudit");if(ar)ar.onclick=reconciliationReport;const al=document.getElementById("loadAuditLogs");if(al)al.onclick=showAuditLogs;
- const ff=document.getElementById("feeForm");if(ff)ff.onsubmit=async e=>{e.preventDefault();if(!me||me.role!="super"){toast("শুধু Super Admin ফি নির্ধারণ করতে পারবেন","err");return}const y=eng(document.getElementById("feeYear").value),v=+eng(document.getElementById("feeAmount").value);if(!/^\d{4}$/.test(y)||!Number.isFinite(v)||v<0){toast("বছর ও ফি সঠিকভাবে লিখুন","warn");return}const nc={...cfg,memberFeeByYear:{...(cfg.memberFeeByYear||{}),[y]:v}};await DB.setCfg(nc);cfg=nc;toast(y+" সালের সাধারণ চাঁদা সংরক্ষিত","ok");ff.reset();load()};
+ const ff=document.getElementById("feeForm");if(ff)ff.onsubmit=async e=>{e.preventDefault();if(!me||me.role!="super"){toast("শুধু Super Admin ফি নির্ধারণ করতে পারবেন","err");release();return}const y=eng(document.getElementById("feeYear").value),v=+eng(document.getElementById("feeAmount").value);if(!/^\d{4}$/.test(y)||!Number.isFinite(v)||v<0){toast("বছর ও ফি সঠিকভাবে লিখুন","warn");release();return}const nc={...cfg,memberFeeByYear:{...(cfg.memberFeeByYear||{}),[y]:v}};await DB.setCfg(nc);cfg=nc;toast(y+" সালের সাধারণ চাঁদা সংরক্ষিত","ok");ff.reset();load()};
  $("ctb").innerHTML="<tr><th>নাম</th><th>পদবী</th><th>মোবাইল</th><th></th></tr>"+
   cmSorted().map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.post)}</td><td>${esc(m.mobile)}</td><td><button class="d" data-c="${m.id}">মুছুন</button></td></tr>`).join("");
  const tot=donors.filter(d=>d.kind=="টাকা").reduce((a,d)=>a+(parseFloat(eng(d.value).replace(/,/g,""))||0),0);
@@ -904,7 +959,7 @@ const fixDate=s=>{s=eng(s);let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4
  return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:s};
 const nextSerial=()=>members.reduce((a,m)=>Math.max(a,+m.serial||0),0)+1;
 
-async function storeImportedMember(m){
+async function storeImportedMember(m){const a=await allocateMemberIds(m.villageCode);m.serial=a.serial;m.mid=a.mid;
  m.id=doc(collection(db,"members")).id;m.createdAt=Date.now();
  if(me.role==="super"){const ids=await allocateMemberIds(m.villageCode);Object.assign(m,ids);await RAW.put("members",m)}
  else{delete m.serial;delete m.mid;await PEND.add("members",m,"")}
@@ -923,8 +978,12 @@ function drawMem(){
  const r=q?members.filter(m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
  $("mc").textContent=`(${bn(r.length)} জন)`;
  $("mtb").innerHTML="<tr><th>আইডি</th><th>নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>"+
-  r.map(m=>`<tr><td><b>${midOf(m)}</b></td><td>${esc(m.name)}</td><td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td><button class="d" data-m="${m.id}">মুছুন</button></td></tr>`).join("");
- document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{if(confirm("মুছে ফেলবেন?")){await DB.del("members",b.dataset.m);load()}});
+  r.map(m=>`<tr class="${m.active===false?"mu":""}"><td><b>${midOf(m)}</b></td><td>${esc(m.name)}${m.active===false?' <small>(নিষ্ক্রিয়)</small>':""}</td><td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?`<button class="ed" data-reactivate="${m.id}">সক্রিয় করুন</button>`:`<button class="d" data-m="${m.id}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
+ document.querySelectorAll("[data-reactivate]").forEach(b=>b.onclick=async()=>{const m=members.find(x=>x.id===b.dataset.reactivate);if(!m||m.active!==false)return;if(!confirm("এই সদস্যকে আবার সক্রিয় করবেন?"))return;const n={...m,active:true,reactivatedAt:Date.now(),reactivatedBy:me?.uid||""};delete n.deactivatedAt;await DB.put("members",n);await load()});
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{const m=members.find(x=>x.id===b.dataset.m);if(!m||m.active===false)return;
+   if(colls.some(c=>c.memberId===m.id&&c.status!=="void")){if(!confirm("এই সদস্যের কালেকশন/রসিদের ইতিহাস আছে। স্থায়ীভাবে মুছে না ফেলে নিষ্ক্রিয় করা হবে, ইতিহাস অক্ষত থাকবে। চালিয়ে যাবেন?"))return}
+   else if(!confirm("সদস্যকে নিষ্ক্রিয় করবেন? পুরোনো রেকর্ড অক্ষত থাকবে।"))return;
+   await DB.put("members",{...m,active:false,deactivatedAt:Date.now(),deactivatedBy:me?.uid||""});await load()});
  addEdit();
 }
 $("mq").oninput=drawMem;
@@ -1028,7 +1087,7 @@ $("mcsv").onchange=async e=>{const f=e.target.files[0];if(!f)return;
    const vn=(r[2]||"").trim();const v=villages.find(x=>x.name==vn||x.code.toLowerCase()==vn.toLowerCase());
    if(!v){bad.add(vn||"(খালি)");skip++;continue}
    const nid=eng(r[4]).replace(/\D/g,"");if(nid&&have.has(nid)){dup++;continue}if(nid)have.add(nid);
-   items.push({serial:n++,mid:nextMid(v.code,used),name,father:(r[1]||"").trim(),village:v.name,villageCode:v.code,mobile:fixMobile(r[3]),nid,joinDate:fixDate(r[5]),amount:+eng(r[6])||0})}
+   items.push({name,father:(r[1]||"").trim(),village:v.name,villageCode:v.code,mobile:fixMobile(r[3]),nid,joinDate:fixDate(r[5]),amount:+eng(r[6])||0})}
   e.target.value="";
   if(!items.length){toast("নতুন কোনো সদস্য পাওয়া যায়নি"+(bad.size?`। অজানা গ্রাম/মহল্লা: ${[...bad].join(", ")}`:""),"warn");return}
   await W(async()=>{for(const m of items)await storeImportedMember(m)},
@@ -1064,7 +1123,7 @@ $("mcsv").onchange=async e=>{const f=e.target.files[0];if(!f)return;
    if(!v){bad.add((r[2]||"").trim()||"(খালি)");skip++;continue}
    const nid=eng(r[4]).replace(/\D/g,"");if(nid&&have.has(nid)){dup++;continue}if(nid)have.add(nid);
    const amt=eng(r[6]).trim();
-   items.push({serial:n++,mid:nextMid(v.code,used),name,father:(r[1]||"").trim(),village:v.name,villageCode:v.code,mobile:fixMobile(r[3]),nid,joinDate:fixDate(r[5])||"",amount:amt===""?null:+amt})}
+   items.push({name,father:(r[1]||"").trim(),village:v.name,villageCode:v.code,mobile:fixMobile(r[3]),nid,joinDate:fixDate(r[5])||"",amount:amt===""?null:+amt})}
   e.target.value="";
   if(!items.length){toast("নতুন কোনো সদস্য পাওয়া যায়নি"+(bad.size?`। অজানা গ্রাম/মহল্লা কোড: ${[...bad].join(", ")}`:""),"warn");return}
   await W(async()=>{for(const m of items)await storeImportedMember(m)},
@@ -1175,7 +1234,7 @@ $("modform").onsubmit=async e=>{e.preventDefault();
    closeMod();await load();focusRow(col,id);
   }else{
    await W(()=>{const pid=doc(collection(db,"pending")).id;
-    const oldSnap={};EF[col].forEach(([k,l,t])=>{if(t!="file"&&t!="ro")oldSnap[k]=r[k]});
+    const oldSnap={};EF[col].forEach(([k,l,t])=>{if(t!="file"&&t!="ro"&&r[k]!==undefined)oldSnap[k]=r[k]});
     return setDoc(doc(db,"pending",pid),{action:"edit",col,data:o,old:oldSnap,photo:full,photoChanged:!!(pf&&pf.files[0]),by:me.name,byUid:me.uid,at:Date.now()}).then(()=>auditLog("submit_edit",col,o.id,{pendingId:pid,old:oldSnap,new:o}))},
     {label:"সম্পাদনা সুপার অ্যাডমিনের অনুমোদনের জন্য পাঠানো হচ্ছে…",fail:"পাঠানো যায়নি",ok:"সম্পাদনা সুপার অ্যাডমিনের অনুমোদনের জন্য পাঠানো হয়েছে"});
    closeMod();
@@ -1197,6 +1256,58 @@ function detailTable(p){const f=EF[p.col]||[];const d=p.data||{};const old=p.old
  if(p.col=="members"&&d.village)rows.unshift(`<tr><td>গ্রাম/মহল্লা</td><td><b>${esc(d.village)}</b></td></tr>`);
  if(p.photo||d.photo||d.thumb)rows.push(`<tr><td>ছবি</td><td><b>আছে</b></td></tr>`);
  return `<div class="wrap" style="margin-top:6px"><table><tr><th>তথ্য</th><th>মান</th></tr>${rows.join("")}</table></div>`}
+
+/* ===== নিরাপত্তা ও গণনাকারী সংশোধন ===== */
+function safeSrc(v){v=String(v||"");return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:""}
+let __synced=false;
+async function syncReceiptCounters(){
+ const t=todayStr(),ym=t.slice(0,4)+t.slice(5,7);
+ const start=ym.slice(0,4)+"-"+ym.slice(4)+"-01",end=dhakaDate(new Date(Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4)),1,12)));
+ const jobs=[
+  ["collections",ym,"collection",r=>{const x=String(r.receipt||"");return x.startsWith(ym)?Number(x.slice(6)):0}],
+  ["transactions","trans-"+ym,"transaction",r=>{const x=String(r.receipt||"").replace(/^R-/,"");return x.startsWith(ym)?Number(x.slice(6)):0}]];
+ for(const [col,cid,kind,pick] of jobs){
+  const rows=await getDocs(query(collection(db,col),where("date",">=",start),where("date","<",end)));
+  let max=0;rows.forEach(d=>{const n=pick(d.data());if(Number.isInteger(n))max=Math.max(max,n)});
+  if(!max)continue;
+  const ref=doc(db,"counters",cid);
+  await runTransaction(db,async tx=>{const s=await tx.get(ref);const cur=Number(s.exists()?s.data().n:0)||0;
+   if(cur<max)tx.set(ref,{n:max,kind,updatedAt:Date.now()})});
+ }
+}
+
+/* ===== অফলাইন ব্যর্থ লেখার লগ ও এনক্রিপ্ট করা ব্যাকআপ ===== */
+function logFail(msg){const a=JSON.parse(localStorage.getItem("kb_failed")||"[]");a.push({t:Date.now(),msg});localStorage.setItem("kb_failed",JSON.stringify(a.slice(-20)))}
+function showFails(){const a=JSON.parse(localStorage.getItem("kb_failed")||"[]");if(!a.length)return;localStorage.removeItem("kb_failed");
+ toast(`আগের ${bn(a.length)} টি লেখা সার্ভার গ্রহণ করেনি। শেষটি: ${a[a.length-1].msg}`,"err")}
+
+function b64e(buf){const a=new Uint8Array(buf);let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)}
+function b64d(str){return Uint8Array.from(atob(str),c=>c.charCodeAt(0))}
+async function kbKey(pass,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function kbEncrypt(text,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await kbKey(pass,salt);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(text));
+ return JSON.stringify({format:"kb-enc-v1",salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
+async function kbDecrypt(obj,pass){const key=await kbKey(pass,b64d(obj.salt));
+ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(obj.iv)},key,b64d(obj.data));return new TextDecoder().decode(pt)}
+
+$("exp").onclick=async()=>{
+ const pass=prompt("ব্যাকআপের পাসওয়ার্ড দিন (কমপক্ষে ৮ অক্ষর। ভুলে গেলে ফাইল খোলা যাবে না):");
+ if(!pass||pass.length<8){toast("পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে","warn");return}
+ if(prompt("পাসওয়ার্ডটি আবার লিখুন:")!==pass){toast("পাসওয়ার্ড মেলেনি","err");return}
+ try{const d=await makeBackup();const enc=await kbEncrypt(JSON.stringify(d),pass);
+  dl("jannatun-nayem-encrypted-backup-"+todayStr()+".kbenc.json",enc,"application/json");
+  toast(d.readErrors&&d.readErrors.length?"এনক্রিপ্ট করা Backup হয়েছে, তবে কিছু Collection পড়া যায়নি":"এনক্রিপ্ট করা Backup প্রস্তুত","ok")}
+ catch(e){toast("Backup তৈরি হয়নি: "+errMsg(e),"err")}};
+
+const __impOld=$("imp").onchange;
+$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return __impOld(e);
+ let obj=null;try{obj=JSON.parse(await f.text())}catch(x){}
+ if(!obj||obj.format!=="kb-enc-v1")return __impOld(e);
+ const pass=prompt("এই Backup-এর পাসওয়ার্ড লিখুন:");if(!pass){e.target.value="";return}
+ try{const plain=await kbDecrypt(obj,pass);const dt=new DataTransfer();
+  dt.items.add(new File([plain],"restore.json",{type:"application/json"}));e.target.files=dt.files;return __impOld(e)}
+ catch(x){e.target.value="";toast("পাসওয়ার্ড ভুল বা ফাইল নষ্ট","err")}};
 </script>
 <div id="mod" style="display:none;position:fixed;inset:0;background:#0009;z-index:90;align-items:center;justify-content:center;padding:14px"><div class="card" style="width:100%;max-width:580px;max-height:90vh;overflow:auto;margin:0"><h2 id="modt"></h2><form id="modform" style="display:block"><div id="modf" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="ed" id="modx">বাতিল</button><button class="b">সংরক্ষণ</button></div></form></div></div>
 <div id="ovl"><div class="spin"></div><p id="ovt"></p></div>
