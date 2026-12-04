@@ -540,3 +540,10 @@ th { font-weight: 600; }
 
 /* মেনু বোতাম সবসময় উপরের বাঁ পাশে */
 #mb{order:-1}
+
+/* মোবাইল: মেনু বোতাম উপরের বাঁ পাশে, অ্যাডমিনের নাম উপরের ডান পাশে */
+header.app-header{position:relative;padding-top:3.4rem !important}
+header.app-header #mb{position:absolute !important;top:.6rem;left:.7rem;order:0 !important;margin:0;z-index:3}
+header.app-header #who{position:absolute !important;top:.6rem;right:.7rem;left:auto !important;display:block !important;margin:0;z-index:3;max-width:60%;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.3rem .7rem;border-radius:999px;background:#ffffff2e;border:1px solid #ffffff55}
+header.app-header #who:empty{display:none !important}
+header.app-header #guestLogin{position:absolute;top:.6rem;right:.7rem}
