@@ -2,7 +2,8 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3121">
 <title>পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান, ধুনট, বগুড়া</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
@@ -122,19 +123,44 @@ dialog::backdrop{background:#0009}
 
 .photo-button{background:none;border:0;padding:0;cursor:pointer}
 </style>
+<link rel="stylesheet" href="./assets/mobile-ui.css">
 </head>
 <body>
-<header><div id="who" style="display:none"></div><div class="hd"><div class="logo">🕌</div><div><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div></div></header>
-<aside id="side"><div class="sh">📋 মেনু</div><nav id="nav"><a class="lk" href="#search">হোম</a></nav></aside><button id="mb" aria-label="মেনু" aria-controls="side" aria-expanded="false">☰</button>
+<header class="app-header">
+ <div class="hd">
+  <picture class="brand-mark">
+   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp">
+   <img src="./assets/cemetery-logo.png" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
+  </picture>
+  <div class="brand-copy"><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div>
+  <button id="guestLogin" type="button" data-k="login" aria-label="অ্যাডমিন লগইন">লগইন</button>
+  <button id="mb" type="button" aria-label="মেনু" aria-controls="side" aria-expanded="false"><span class="menu-lines" aria-hidden="true"></span></button>
+ </div>
+ <div id="who" style="display:none"></div>
+</header>
+<aside id="side"><div class="sh">অ্যাডমিন মেনু</div><nav id="nav" aria-label="প্রধান মেনু"><a class="lk" href="#search">হোম</a></nav></aside>
 <main>
 <p class="note" id="publicPrivacyMessage" role="status" hidden>প্রকাশ্য রেকর্ড যাচাই চলছে। অ্যাডমিন লগইন মেনু ব্যবহার করতে পারবেন।</p>
 
 <p class="note" id="initialStatus" role="status">অ্যাপ চালু হচ্ছে…</p>
 <p class="note" id="offlinePublicStatus" role="status" hidden>আগে সংরক্ষিত প্রকাশ্য তথ্য দেখানো হচ্ছে।</p>
-<section class="pg on" id="search"><div class="card"><h2>স্বাগতম</h2><p style="margin:0;line-height:1.7">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান, ধুনট, বগুড়া। প্রতিষ্ঠিত ২০১৫ সালে। মৃত ব্যক্তির নাম, পিতা/স্বামীর নাম অথবা প্লট / কবর নম্বর দিয়ে নিচে কবর খুঁজে ছবিসহ তথ্য দেখতে পারেন। <b id="tot"></b></p></div>
- <div class="card"><h2>কবর অনুসন্ধান</h2>
- <label class="fl" for="q"><span>কবর খুঁজুন</span><input id="q" placeholder="নাম, পিতা/স্বামীর নাম বা প্লট / কবর নম্বর লিখুন…"></label>
- <p class="mu" id="qc"></p><div class="wrap"><table id="qt"></table></div></div></section>
+<section class="pg on" id="search" aria-labelledby="searchHeading">
+ <div class="search-hero">
+  <h2 id="searchHeading">কবর অনুসন্ধান</h2>
+  <p>নাম, পিতা বা স্বামীর নাম কিংবা কবর নম্বর দিয়ে খুঁজুন।</p>
+  <label class="search-label" for="q">
+   <span class="visually-hidden">কবর খুঁজুন</span><span class="tab-icon" aria-hidden="true"></span>
+   <input id="q" type="search" placeholder="নাম বা কবর নম্বর লিখুন" autocomplete="off" enterkeyhint="search">
+  </label>
+  <b id="tot"></b>
+ </div>
+ <div class="card search-results">
+  <h2 id="resultsHeading">সর্বশেষ দাফন নিবন্ধন</h2>
+  <p class="mu" id="qc" aria-live="polite"></p>
+  <div class="wrap grave-results"><table id="qt" role="table" aria-labelledby="resultsHeading"></table></div>
+  <p id="graveEmpty" class="grave-empty" hidden></p>
+ </div>
+</section>
 
 <section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table id="dpub"></table></div></div>
  <div class="card admin-only"><h3>দান রসিদ ও ইতিহাস</h3><p class="mu" id="donHistSummary"></p><div class="wrap"><table id="donHistTable"></table></div></div>
@@ -243,12 +269,26 @@ dialog::backdrop{background:#0009}
 
 <section class="pg" id="pend"><div class="card"><h2>অনুমোদনের অপেক্ষায় <span class="mu" id="pc"></span></h2><p class="mu">ইনপুট অ্যাডমিনদের দেওয়া নতুন তথ্য আপনার অনুমোদন ছাড়া যুক্ত হবে না।</p><div id="pl"></div></div></section>
 
-<section class="pg" id="login"><div class="card"><h2>অ্যাডমিন লগইন</h2>
- <div class="note">নিজের ইউজারনেম ও পাসওয়ার্ড দিয়ে লগইন করুন। সাধারণ লগইন এই ট্যাবেই থাকে। বিশ্বস্ত ডিভাইসে চাইলে লগইন মনে রাখতে পারেন।</div>
- <form id="lf"><label class="fl" for="lem"><span>ইউজারনেম</span><input id="lem" name="username" type="text" placeholder="ইউজারনেম" autocomplete="username" autocapitalize="none" required></label><label class="fl" for="pw"><span>পাসওয়ার্ড</span><input id="pw" name="password" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required></label><label class="un" style="justify-content:flex-start"><input id="rememberDevice" type="checkbox" style="width:auto">বিশ্বস্ত ডিভাইসে লগইন মনে রাখুন</label><button class="b">লগইন</button></form>
- <p class="exp" id="le"></p></div></section>
+<section class="pg" id="login" aria-labelledby="loginHeading">
+ <div class="card login-card">
+  <picture class="brand-mark">
+   <source type="image/webp" srcset="./assets/cemetery-logo.webp">
+   <img src="./assets/cemetery-logo.png" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
+  </picture>
+  <h2 id="loginHeading">অ্যাডমিন লগইন</h2>
+  <p class="mu login-intro">সাধারণ লগইন এই ট্যাবেই থাকে।</p>
+  <form id="lf">
+   <label class="fl" for="lem"><span>ইউজারনেম</span><input id="lem" name="username" type="text" placeholder="ইউজারনেম লিখুন" autocomplete="username" autocapitalize="none" required></label>
+   <label class="fl" for="pw"><span>পাসওয়ার্ড</span><input id="pw" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required></label>
+   <label class="un remember-login"><input id="rememberDevice" type="checkbox">বিশ্বস্ত ডিভাইসে লগইন মনে রাখুন</label>
+   <button class="b">লগইন</button>
+  </form>
+  <p class="exp" id="le" role="alert"></p>
+ </div>
+</section>
 
-<section class="pg" id="dash">
+<section class="pg" id="dash" aria-labelledby="dashboardHeading">
+ <h2 class="page-heading" id="dashboardHeading">ড্যাশবোর্ড</h2>
  <div class="grid" id="stats"></div>
  <div id="publicFeeSchedule"></div><br>
  </section>
@@ -716,20 +756,36 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const tk=n=>"৳ "+Number(n||0).toLocaleString("bn-BD");
 const bn=n=>Number(n||0).toLocaleString("bn-BD");
 let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],plots=[],cfg={},cfgExists=false,admin=false;
-const pub=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["notice","📢 নোটিশ"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["login","🔐 অ্যাডমিন লগইন"]];
+const pub=[["search","খুঁজুন"],["dash","ড্যাশবোর্ড"],["notice","নোটিশ"],["com","কমিটি"],["don","দাতা"],["login","অ্যাডমিন লগইন"]];
 const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 function nav(){
  const list=admin?(me?.role==="super"?supNav:adm):pub;
- $("nav").innerHTML=list.map(([k,v])=>k=="_h"?`<div class="nh">${v}</div>`:`<button data-k="${k}">${k=="pend"?"✅ অনুমোদন"+(pend.length?` (${bn(pend.length)})`:""):v}</button>`).join("");
+ $("nav").innerHTML=list.filter(([key])=>key!=="login").map(([key,label])=>{
+  const icon=admin?"":'<span class="tab-icon" aria-hidden="true"></span>';
+  const text=key==="pend"&&pend.length?label+" ("+bn(pend.length)+")":label;
+  return `<button type="button" data-k="${key}">${icon}<span>${text}</span></button>`;
+ }).join("");
  $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>b.dataset.k==="out"?Auth.logout():show(b.dataset.k));
+ $("guestLogin").onclick=()=>show("login");
+ highlightSection(document.querySelector("main > .pg.on")?.id);
+}
+function highlightSection(page){
+ const section=["set","setc","setd","setb","setv"].includes(page)?"setup":page;
+ for(const button of [...$("nav").querySelectorAll("button"),$("guestLogin")]){
+  const current=button.dataset.k===section;
+  button.classList.toggle("on",current);
+  if(current)button.setAttribute("aria-current","page");
+  else button.removeAttribute("aria-current");
+ }
 }
 function show(k){if(!admin&&!pub.some(([page])=>page===k))return;openSide(false);if(k=="login")restoreLogin();
+ const changed=!$(k)?.classList.contains("on");
  if(k==="setb"&&me?.role==="super")void showPrivacyStatus().catch(()=>{});
  document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==k));
  if(k==="dash"&&!admin&&!publicGravesComplete)void finishPublicDashboard();
- const hl=["set","setc","setd","setb","setv"].includes(k)?"setup":k;
- $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k==hl));
+ highlightSection(k);
+ if(changed)window.scrollTo(0,0);
 }
 // Only these published fields can be written to the visitor's offline cache.
 const publicFields={
@@ -1220,9 +1276,24 @@ function search(){
  const q=$("q").value.trim().toLowerCase(),qe=eng(q).toLowerCase();
  const r=q?graves.filter(g=>[g.name,g.father].some(v=>(v||"").toLowerCase().includes(q))||eng(g.plot).toLowerCase().includes(qe)):graves.slice(0,20);
  $("tot").textContent=publicGraveCount?`এ পর্যন্ত নিবন্ধিত দাফন ${bn(publicGraveCount)} টি।`:"";
- $("qc").textContent=q?`${bn(r.length)} টি ফলাফল${!admin&&!publicGravesComplete?" · আগে লোড করা তথ্যের মধ্যে":""} (ছবি বা নামে ক্লিক করলে বিস্তারিত দেখা যাবে)`:`সর্বশেষ ${bn(r.length)} টি নিবন্ধন (খুঁজতে উপরে লিখুন)`;
- $("qt").innerHTML="<tr><th>ছবি</th><th>নাম</th><th>পিতা/স্বামী</th><th>জন্ম</th><th>মৃত্যু</th><th>দাফন</th><th>বয়স</th><th>প্লট / কবর নং</th><th>ঠিকানা</th></tr>"+
-  pageRows("qt",r,search).map(g=>`<tr><td>${thumb(g)}</td><td><a href="#" class="lk" data-v="${esc(g.id)}">${esc(g.name)}</a></td><td>${esc(g.father)}</td><td>${esc(g.birthDate)}</td><td>${esc(g.deathDate)}</td><td>${esc(g.burialDate||g.deathDate)}</td><td>${ageText(g)}</td><td><b>${esc(g.plot)}</b></td><td>${esc(g.address)}</td></tr>`).join("");
+ $("resultsHeading").textContent=q?"অনুসন্ধানের ফল":"সর্বশেষ দাফন নিবন্ধন";
+ const partial=!admin&&!publicGravesComplete;
+ $("qc").textContent=(q?`${bn(r.length)}টি ফলাফল`:`${bn(r.length)}টি নিবন্ধন`)+(q&&partial?" · আগে লোড করা তথ্যের মধ্যে":"");
+ $("graveEmpty").hidden=r.length>0||(q&&partial);
+ $("graveEmpty").textContent=q?"এই অনুসন্ধানে কোনো রেকর্ড পাওয়া যায়নি।":"এখনো কোনো দাফন রেকর্ড নেই।";
+ const rows=pageRows("qt",r,search);
+ $("qt").hidden=!rows.length;
+ $("qt").innerHTML='<thead role="rowgroup"><tr role="row"><th scope="col">ছবি</th><th scope="col">নাম</th><th scope="col">পিতা/স্বামী</th><th scope="col">জন্ম</th><th scope="col">মৃত্যু</th><th scope="col">দাফন</th><th scope="col">বয়স</th><th scope="col">প্লট / কবর নং</th><th scope="col">ঠিকানা</th></tr></thead>'+
+  '<tbody role="rowgroup">'+rows.map(g=>`<tr role="row">
+   <td class="grave-photo" role="cell">${g.thumb?thumb(g):'<span class="grave-no-photo">—</span>'}</td>
+   <td class="grave-person" role="cell"><a href="#" class="lk" data-v="${esc(g.id)}">${esc(g.name)}</a></td>
+   <td class="grave-parent" role="cell">${g.father?'<span class="grave-card-label">পিতা/স্বামী · </span>'+esc(g.father):""}</td>
+   <td class="grave-birth" role="cell">${esc(g.birthDate)}</td>
+   <td class="grave-death" role="cell">${esc(g.deathDate)}</td>
+   <td class="grave-burial" role="cell">${g.burialDate||g.deathDate?'<span class="grave-card-label">দাফন · </span>'+esc(g.burialDate||g.deathDate):""}</td>
+   <td class="grave-age" role="cell">${ageText(g)}</td>
+   <td class="grave-plot" role="cell">${g.plot?`<b><span class="grave-card-label">প্লট</span> ${esc(g.plot)}</b>`:""}</td>
+   <td class="grave-address" role="cell">${esc(g.address)}</td></tr>`).join("")+'</tbody>';
  bindView();
 }
 $("q").oninput=()=>{
@@ -3968,7 +4039,7 @@ onAuthStateChanged(auth,user=>{void authChanged(user).catch(e=>toast(errMsg(e),"
 <dialog id="mod" aria-labelledby="modt"><h2 id="modt"></h2><form id="modform" style="display:block"><div id="modf"></div><p id="modFeedback" class="exp" role="alert"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="ed" id="modx">বাতিল</button><button class="b">সংরক্ষণ</button></div></form></dialog>
 <div id="ovl" role="status"><div class="spin"></div><p id="ovt"></p></div>
 <div id="toast" role="status"></div>
-<div id="net"><i></i><b id="nt"></b></div>
+<footer class="site-footer"><div id="net"><i aria-hidden="true"></i><b id="nt"></b></div></footer>
 <div id="ov2"></div>
 <datalist id="vlist"></datalist><datalist id="vlist2"></datalist><datalist id="plotList"></datalist>
 </body>

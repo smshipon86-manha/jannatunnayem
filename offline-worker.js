@@ -1,8 +1,11 @@
-const cacheName="jannatun-nayem-shell-31-41-v1";
+const cacheName="jannatun-nayem-shell-mobile-ui-v1";
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
 const modules=["firebase-app","firebase-auth","firebase-firestore"].map(name=>new URL("vendor/"+name+".js",scope).href);
-const assets=[shell,...modules];
+const interfaceAssets=["mobile-ui.css","cemetery-logo-small.webp","cemetery-logo.webp"]
+ .map(name=>new URL("assets/"+name,scope).href);
+const assets=[shell,...modules,...interfaceAssets];
+const logoFallback=new URL("assets/cemetery-logo.png",scope).href;
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
@@ -35,10 +38,14 @@ self.addEventListener("fetch",event=>{
     return await cache.match(shell)||Response.error();
    }
   })());
- }else if(modules.includes(url.href)){
+ }else if(modules.includes(url.href)||interfaceAssets.includes(url.href)||url.href===logoFallback){
   event.respondWith((async()=>{
    const cache=await caches.open(cacheName);
-   return await cache.match(url.href)||fetch(request);
+   const saved=await cache.match(url.href);
+   if(saved)return saved;
+   const response=await fetch(request);
+   if(response.ok&&url.href===logoFallback)await cache.put(url.href,response.clone()).catch(()=>{});
+   return response;
   })());
  }
 });
