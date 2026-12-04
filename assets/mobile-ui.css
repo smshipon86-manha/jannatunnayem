@@ -547,3 +547,11 @@ header.app-header #mb{position:absolute !important;top:.6rem;left:.7rem;order:0 
 header.app-header #who{position:absolute !important;top:.6rem;right:.7rem;left:auto !important;display:block !important;margin:0;z-index:3;max-width:60%;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.3rem .7rem;border-radius:999px;background:#ffffff2e;border:1px solid #ffffff55}
 header.app-header #who:empty{display:none !important}
 header.app-header #guestLogin{position:absolute;top:.6rem;right:.7rem}
+
+/* v27: শিরোনাম উপরে, অ্যাডমিনের নাম শিরোনামের নিচে ডান পাশে, মেনু বোতাম উপরের বাঁ পাশে (লোগোর উপরে নয়) */
+header.app-header{padding-top:.8rem !important}
+header.app-header .hd{padding-left:3.6rem !important}
+header.app-header #mb{position:absolute !important;top:50%;left:.6rem;transform:translateY(-50%);margin:0;order:0 !important;z-index:3}
+header.app-header #who{position:static !important;display:block !important;max-width:none;text-align:right;margin:0;padding:0 .9rem .6rem 0;background:none;border:0;border-radius:0;font-size:.85rem;white-space:normal;overflow:visible;text-overflow:clip}
+header.app-header #who:empty{display:none !important}
+header.app-header #guestLogin{position:absolute;top:.6rem;right:.7rem}
