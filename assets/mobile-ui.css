@@ -52,6 +52,7 @@ button, .lk, a { -webkit-tap-highlight-color: #c69a4b35; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .app-header {
+  --header-gutter: clamp(1rem, 3vw, 1.75rem);
   overflow: visible;
   padding: 0;
   border-bottom: 2px solid var(--gold);
@@ -64,7 +65,7 @@ button, .lk, a { -webkit-tap-highlight-color: #c69a4b35; }
 
 .app-header .hd {
   max-width: var(--content);
-  padding: 1rem clamp(1rem, 3vw, 1.75rem);
+  padding: 1rem var(--header-gutter);
   gap: .8rem;
   align-items: center;
 }
@@ -119,7 +120,7 @@ button, .lk, a { -webkit-tap-highlight-color: #c69a4b35; }
 #guestLogin:hover, #guestLogin.on, #mb:hover { background: #ffffff22; }
 .adm #guestLogin { display: none; }
 #mb { inline-size: 2.75rem; block-size: 2.75rem; padding: 0; }
-.menu-lines {
+.menu-icon {
   inline-size: 1.2rem;
   block-size: .85rem;
   border-block: 2px solid currentColor;
@@ -429,9 +430,25 @@ th { font-weight: 600; }
 
 @media (max-width: 47.99rem) {
   .app-header .hd { padding-block: .72rem; gap: .56rem; }
+  .adm .app-header .hd { padding-block-end: .4rem; }
   .app-header .brand-mark { inline-size: 3.05rem; border-radius: .82rem; }
   #guestLogin { padding-inline: .58rem; }
   #sub { font-size: .78rem; }
+  .app-header #mb { order: -1; align-self: flex-start; }
+  .app-header #who {
+    inline-size: max-content;
+    max-inline-size: calc(100% - var(--header-gutter) - var(--header-gutter));
+    margin: 0 var(--header-gutter) .68rem auto;
+    padding: .24rem .65rem;
+    border: 1px solid #f2deb563;
+    border-radius: 999px;
+    background: #ffffff0f;
+    font-size: .86rem;
+    line-height: 1.36;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   body:not(.adm) #side {
     position: fixed;
     inset: auto 0 0;
@@ -529,7 +546,7 @@ th { font-weight: 600; }
 }
 
 @media (max-width: 22rem) {
-  .app-header .hd { padding-inline: .7rem; }
+  .app-header { --header-gutter: .7rem; }
   .app-header .brand-mark { inline-size: 2.76rem; }
   .app-header h1 { font-size: .98rem; }
   #sub { font-size: .73rem; }
@@ -538,20 +555,22 @@ th { font-weight: 600; }
   #qt .grave-plot { max-inline-size: 4.2rem; }
 }
 
-/* মেনু বোতাম সবসময় উপরের বাঁ পাশে */
-#mb{order:-1}
-
-/* মোবাইল: মেনু বোতাম উপরের বাঁ পাশে, অ্যাডমিনের নাম উপরের ডান পাশে */
-header.app-header{position:relative;padding-top:3.4rem !important}
-header.app-header #mb{position:absolute !important;top:.6rem;left:.7rem;order:0 !important;margin:0;z-index:3}
-header.app-header #who{position:absolute !important;top:.6rem;right:.7rem;left:auto !important;display:block !important;margin:0;z-index:3;max-width:60%;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.3rem .7rem;border-radius:999px;background:#ffffff2e;border:1px solid #ffffff55}
-header.app-header #who:empty{display:none !important}
-header.app-header #guestLogin{position:absolute;top:.6rem;right:.7rem}
-
-/* v27: শিরোনাম উপরে, অ্যাডমিনের নাম শিরোনামের নিচে ডান পাশে, মেনু বোতাম উপরের বাঁ পাশে (লোগোর উপরে নয়) */
-header.app-header{padding-top:.8rem !important}
-header.app-header .hd{padding-left:3.6rem !important}
-header.app-header #mb{position:absolute !important;top:50%;left:.6rem;transform:translateY(-50%);margin:0;order:0 !important;z-index:3}
-header.app-header #who{position:static !important;display:block !important;max-width:none;text-align:right;margin:0;padding:0 .9rem .6rem 0;background:none;border:0;border-radius:0;font-size:.85rem;white-space:normal;overflow:visible;text-overflow:clip}
-header.app-header #who:empty{display:none !important}
-header.app-header #guestLogin{position:absolute;top:.6rem;right:.7rem}
+@media (min-width: 48rem) {
+  .app-header, .app-header.in { padding-top: .8rem; }
+  .app-header .hd { padding-inline-start: 3.6rem; }
+  .app-header #mb {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: .6rem;
+    transform: translateY(-50%);
+    z-index: 3;
+  }
+  .app-header #who {
+    max-width: none;
+    margin: 0;
+    padding: 0 .9rem .6rem 0;
+    text-align: right;
+    font-size: .85rem;
+  }
+  .app-header #guestLogin { position: absolute; top: .6rem; right: .7rem; }
+}
