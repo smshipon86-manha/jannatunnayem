@@ -537,3 +537,6 @@ th { font-weight: 600; }
   #qt tbody tr { gap: .04rem .45rem; }
   #qt .grave-plot { max-inline-size: 4.2rem; }
 }
+
+/* মেনু বোতাম সবসময় উপরের বাঁ পাশে */
+#mb{order:-1}

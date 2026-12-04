@@ -267,7 +267,7 @@ dialog::backdrop{background:#0009}
  </div><p id="restoreState" role="status"></p></div>
 </section>
 
-<section class="pg" id="pend"><div class="card"><h2>অনুমোদনের অপেক্ষায় <span class="mu" id="pc"></span></h2><p class="mu">ইনপুট অ্যাডমিনদের দেওয়া নতুন তথ্য আপনার অনুমোদন ছাড়া যুক্ত হবে না।</p><div id="pl"></div></div></section>
+<section class="pg" id="pend"><div class="card"><h2>অনুমোদনের অপেক্ষায় <span class="mu" id="pc"></span></h2><p class="mu">নতুন দেওয়া তথ্য আপনার অনুমোদন ছাড়া যুক্ত হবে না।</p><div id="pl"></div></div></section>
 
 <section class="pg" id="login" aria-labelledby="loginHeading">
  <div class="card login-card">
@@ -719,8 +719,7 @@ function clearHeader(){
  document.querySelector("header").classList.toggle("in",admin);
  $("who").style.display=admin?"":"none";
  if(admin){
-  $("who").innerHTML="👤 "+esc(me.name||"ব্যবহারকারী")+" · "+(me.role==="super"?"সুপার অ্যাডমিন":"ইনপুট অ্যাডমিন")+' <button id="lo">লগআউট</button>';
-  $("lo").onclick=()=>Auth.logout();
+  $("who").innerHTML="👤 "+esc(me.name||"ব্যবহারকারী");
  }else $("who").replaceChildren();
 }
 async function init(){

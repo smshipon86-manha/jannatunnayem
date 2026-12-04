@@ -1,4 +1,4 @@
-const uiVersion=5;
+const uiVersion=6;
 const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}`;
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
