@@ -123,14 +123,14 @@ dialog::backdrop{background:#0009}
 
 .photo-button{background:none;border:0;padding:0;cursor:pointer}
 </style>
-<link rel="stylesheet" href="./assets/mobile-ui.css">
+<link rel="stylesheet" href="./assets/mobile-ui.css?v=2">
 </head>
 <body>
 <header class="app-header">
  <div class="hd">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp">
-   <img src="./assets/cemetery-logo.png" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
+   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=2">
+   <img src="./assets/cemetery-logo.png?v=2" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
   </picture>
   <div class="brand-copy"><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div>
   <button id="guestLogin" type="button" data-k="login" aria-label="অ্যাডমিন লগইন">লগইন</button>
@@ -272,8 +272,8 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="login" aria-labelledby="loginHeading">
  <div class="card login-card">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo.webp">
-   <img src="./assets/cemetery-logo.png" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
+   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=2">
+   <img src="./assets/cemetery-logo.png?v=2" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
   </picture>
   <h2 id="loginHeading">অ্যাডমিন লগইন</h2>
   <p class="mu login-intro">সাধারণ লগইন এই ট্যাবেই থাকে।</p>
@@ -395,7 +395,7 @@ dialog::backdrop{background:#0009}
 <script type="module">
 import {initializeApp} from "./vendor/firebase-app.js";
 import {initializeAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence} from "./vendor/firebase-auth.js";
-import {initializeFirestore,memoryLocalCache,terminate,collection,doc,getDocs,getDoc,getDocsFromServer,getDocFromServer,setDoc,deleteDoc,runTransaction,query,where,orderBy,limit,writeBatch,startAfter,documentId,getCountFromServer} from "./vendor/firebase-firestore.js";
+import {initializeFirestore,memoryLocalCache,persistentLocalCache,persistentMultipleTabManager,clearIndexedDbPersistence,terminate,collection,doc,getDocs,getDoc,getDocsFromServer,getDocFromServer,setDoc,deleteDoc,runTransaction,query,where,orderBy,limit,writeBatch,startAfter,documentId,getCountFromServer} from "./vendor/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyBfi0WmGLn5FLP0AFaLFYT2sqyXIUENxK0",
@@ -408,8 +408,9 @@ const firebaseConfig={
 const app=initializeApp(firebaseConfig,"cemetery-admin");
 const auth=initializeAuth(app,{persistence:[browserSessionPersistence,browserLocalPersistence]});
 const memoryStore=application=>initializeFirestore(application,{localCache:memoryLocalCache()});
+const persistentStore=application=>initializeFirestore(application,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const visitorDb=memoryStore(initializeApp(firebaseConfig,"cemetery-public"));
-let db=memoryStore(app);
+let db=persistentStore(app);
 
 /* ===== ডেটা লেয়ার (Firestore) =====
    গোপন তথ্য (অভিভাবক/মোবাইল) আলাদা <নাম>_private কালেকশনে যায়, যা শুধু অ্যাডমিন পড়তে পারে।
@@ -645,6 +646,7 @@ const Auth={
  async logout(){
   if(busyW){toast("চলমান সংরক্ষণ শেষ হলে লগআউট করুন","warn");return}
   logoutRequested=true;
+  const oldDb=db;
   resetSession();
   forgetLoginName();
   const epoch=sessionVersion;
@@ -656,6 +658,9 @@ const Auth={
    catch{toast("তথ্য সরানো হয়েছে। অ্যাকাউন্টের লগআউট সম্পন্ন হয়নি। এই ট্যাব বন্ধ করুন।","err")}
   }
   await reload;
+  try{await terminate(oldDb)}catch{}
+  try{await clearIndexedDbPersistence(oldDb)}catch{}
+  location.reload();
  }
 };
 
@@ -689,6 +694,7 @@ function clearPrivateUi(){
 }
 function resetSession(){
  sessionVersion++;loadRevision++;writeRevision++;
+ settingsEdits.clear();
  publicGraveLoad=null;clearTimeout(graveSearchTimer);
  pagedTables.clear();Object.keys(pst).forEach(id=>delete pst[id]);
  document.querySelectorAll(".pgn").forEach(nav=>nav.remove());
@@ -756,6 +762,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const tk=n=>"৳ "+Number(n||0).toLocaleString("bn-BD");
 const bn=n=>Number(n||0).toLocaleString("bn-BD");
 let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],plots=[],cfg={},cfgExists=false,admin=false;
+const settingsEdits=new Map();
 const pub=[["search","খুঁজুন"],["dash","ড্যাশবোর্ড"],["notice","নোটিশ"],["com","কমিটি"],["don","দাতা"],["login","অ্যাডমিন লগইন"]];
 const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
@@ -1188,7 +1195,9 @@ function plotCounts(occupied=occupiedPlots()){
  return result;
 }
 function draw(){
- $("siteName").textContent=cfg.name||"পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান";applyFont(cfg.font||"anek");
+ if(!$("set").classList.contains("on"))settingsEdits.clear();
+ $("siteName").textContent=cfg.name||"পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান";
+ applyFont(settingsEdits.has("sfont")?$("sfont").value:cfg.font||"anek");
  search();drawCom();drawDonors();drawNotices();
  const pc=plotCounts(),hasPlotRegister=plots.length>0,full=admin||publicGravesComplete;
  const used=hasPlotRegister?pc.occupied:graves.length,total=hasPlotRegister?pc.total:(+cfg.total||0),res=hasPlotRegister?pc.reserved:(+cfg.reserved||0),free=hasPlotRegister?pc.available:Math.max(total-used-res,0),capacityKnown=hasPlotRegister||(cfgExists&&(cfg.total!=null||cfg.reserved!=null));
@@ -1222,7 +1231,9 @@ function draw(){
  const feeRows=Object.entries(feeMap).filter(([y,v])=>/^\d{4}$/.test(y)&&Number.isFinite(Number(v))&&Number(v)>=0).sort((a,b)=>Number(a[0])-Number(b[0]));
  $("publicFeeSchedule").innerHTML=`<div class="card"><h3>বছরভিত্তিক সাধারণ সদস্য চাঁদা</h3>${feeRows.length?`<div class="wrap"><table><tr><th>বছর</th><th>বার্ষিক চাঁদা</th></tr>${feeRows.map(([y,v])=>`<tr><td>${bn(y)}</td><td>${tk(v)}</td></tr>`).join("")}</table></div>`:`<p class="mu">এখনো কোনো বছরের সাধারণ চাঁদা নির্ধারণ করা হয়নি।</p>`}</div>`;
  if(!admin)return;
- $("sn").value=cfg.name||"";$("st").value=cfg.total??"";$("ss").value=cfg.reserved??"";$("so").value=cfg.opening??"";$("sfont").value=cfg.font||"anek";
+ for(const [id,value] of [["sn",cfg.name||""],["st",cfg.total??""],["ss",cfg.reserved??""],["so",cfg.opening??""],["sfont",cfg.font||"anek"]]){
+  if(!settingsEdits.has(id))$(id).value=value;
+ }
  drawGraveRegister();drawTransactions();
  const M={},Y={};ledger.forEach(t=>{const m=String(t.date||"").slice(0,7),y=m.slice(0,4);if(!/^\d{4}-\d{2}$/.test(m))return;
   M[m]=M[m]||{i:0,e:0};M[m][t.type=="income"?"i":"e"]+=t.amount;
@@ -1443,10 +1454,13 @@ $("tf").onsubmit=async e=>{
  }catch(e){if(!e.shown&&!e.cancel)toast(errMsg(e),"err")}
  finally{release()}
 };
+$("sf").addEventListener("input",e=>settingsEdits.set(e.target.id,Symbol()));
 $("sf").onsubmit=async e=>{e.preventDefault();
  const total=Number($("st").value)||0,reserved=Number($("ss").value)||0,opening=Number($("so").value)||0;
  if(total<0||reserved<0||reserved>total||!Number.isFinite(opening)){toast("মোট প্লট ও সংরক্ষিত প্লটের সংখ্যা যাচাই করুন; সংরক্ষিত প্লট মোট প্লটের বেশি হতে পারবে না","warn");release();return}
+ const submitted=new Map(settingsEdits);
  await DB.setCfg({name:$("sn").value.trim(),total,reserved,opening,font:$("sfont").value});
+ for(const [id,edit] of submitted)if(settingsEdits.get(id)===edit)settingsEdits.delete(id);
  load()};
 function dl(name,text,type){const a=document.createElement("a");const u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 const csvCell=v=>{let x=String(v??"");if(/^[\s]*[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
@@ -1457,7 +1471,7 @@ $("csv").onclick=()=>{
   t.receipt,t.date,t.type,t.category,t.note,t.amount,t.collectionId?collectionSourceLabel(t.collectionId,t.collectionReceipt):"",countedTransaction(t)?"হ্যাঁ":"না",transactionStatus(t)
  ])];
  dl("transactions.csv",csvText(rows),"text/csv")};
-const BACKUP_COLS=["graves","members","committee","donors","transactions","collections","villages","plots","plots_private","grave_photos","graves_private","donors_private","committee_private","notices","pending","counters","staff","auditLogs","privacyArchive"];
+const BACKUP_COLS=["graves","members","committee","donors","transactions","collections","villages","plots","plots_private","grave_photos","graves_private","donors_private","committee_private","notices","counters","auditLogs","privacyArchive"];
 const archiveOnly=new Set(["auditLogs","pending","staff"]);
 const recordMap=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const plainMap=v=>recordMap(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);
@@ -3913,9 +3927,9 @@ async function kbDecrypt(obj,pass){const key=await kbKey(pass,b64d(obj.salt));
  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(obj.iv)},key,b64d(obj.data));return new TextDecoder().decode(pt)}
 
 function backupPass(){
- const pass=prompt("ব্যাকআপের জন্য অন্তত ৮ অক্ষরের পাসওয়ার্ড দিন");
+ const pass=prompt("নতুন ব্যাকআপের জন্য অন্তত ১২ অক্ষরের আলাদা পাসওয়ার্ড দিন");
  if(pass===null)return null;
- assertBackup(pass.length>=8,"পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে");
+ assertBackup([...pass].length>=12,"পাসওয়ার্ড অন্তত ১২ অক্ষরের হতে হবে");
  assertBackup(prompt("পাসওয়ার্ডটি আবার লিখুন")===pass,"পাসওয়ার্ড মেলেনি");return pass;
 }
 async function downloadEncrypted(snapshot,pass,prefix){
@@ -4035,6 +4049,53 @@ $("verifyBackup").onchange=async e=>{
 $("initialStatus").hidden=true;
 nav();show("search");
 onAuthStateChanged(auth,user=>{void authChanged(user).catch(e=>toast(errMsg(e),"err"))});
+
+/* ===== খসড়া সেভ: ফর্মের অসমাপ্ত লেখা সেশনে ফিরিয়ে আনা (ফোনে, sessionStorage) ===== */
+(()=>{
+ const KEY="kb-draft:";
+ const shownThisSession=new Set();
+ const skipEl=el=>!el.id||["password","file","hidden"].includes(el.type)||el.closest("#modform,#lf");
+ const formOk=f=>f&&f.id&&f.closest("main")&&!f.closest("#modform,#lf");
+ function saveDraft(form){
+  const data={};
+  form.querySelectorAll("input,select,textarea").forEach(el=>{if(!skipEl(el))data[el.id]=el.type==="checkbox"?el.checked:el.value});
+  const filled=Object.values(data).some(v=>v!==""&&v!==false);
+  if(filled)sessionStorage.setItem(KEY+form.id,JSON.stringify(data));else sessionStorage.removeItem(KEY+form.id);
+ }
+ function restoreDraft(form){
+  const raw=sessionStorage.getItem(KEY+form.id);if(!raw)return false;
+  let data;try{data=JSON.parse(raw)}catch{sessionStorage.removeItem(KEY+form.id);return false}
+  let changed=false;
+  form.querySelectorAll("input,select,textarea").forEach(el=>{
+   if(skipEl(el)||!(el.id in data))return;
+   if(el.type!=="checkbox"&&el.value!=="")return;             /* ব্যবহারকারীর বর্তমান লেখা মোছা হবে না */
+   if(el.type==="checkbox"){if(el.checked)return;el.checked=!!data[el.id]}
+   else{if(data[el.id]===""||data[el.id]==null)return;el.value=data[el.id]}
+   changed=true;
+   el.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+  return changed;
+ }
+ function restoreVisible(){
+  document.querySelectorAll("main form").forEach(f=>{
+   if(!formOk(f)||f.offsetParent===null)return;
+   if(restoreDraft(f)&&!shownThisSession.has(f.id)){
+    shownThisSession.add(f.id);
+    toast("অসমাপ্ত লেখা ফিরিয়ে আনা হয়েছে। সংরক্ষণ করলে তা সার্ভারে যাবে","info");
+   }
+  });
+ }
+ document.addEventListener("input",e=>{const f=e.target.form;if(formOk(f))saveDraft(f)},true);
+ document.addEventListener("change",e=>{const f=e.target.form;if(formOk(f))saveDraft(f)},true);
+ /* সফল সংরক্ষণের পর ফর্ম reset হয়; তখন খসড়া মোছে। ব্যর্থ হলে reset হয় না, খসড়া থাকে। */
+ document.addEventListener("reset",e=>{const f=e.target;if(f&&f.id)sessionStorage.removeItem(KEY+f.id)},true);
+ window.addEventListener("beforeunload",e=>{
+  for(let i=0;i<sessionStorage.length;i++){if(sessionStorage.key(i).startsWith(KEY)){e.preventDefault();e.returnValue="";return}}
+ });
+ const main=document.querySelector("main");
+ if(main)new MutationObserver(()=>setTimeout(restoreVisible,0)).observe(main,{attributes:true,subtree:true,attributeFilter:["class"]});
+ setTimeout(restoreVisible,1200);
+})();
 </script>
 <dialog id="mod" aria-labelledby="modt"><h2 id="modt"></h2><form id="modform" style="display:block"><div id="modf"></div><p id="modFeedback" class="exp" role="alert"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="ed" id="modx">বাতিল</button><button class="b">সংরক্ষণ</button></div></form></dialog>
 <div id="ovl" role="status"><div class="spin"></div><p id="ovt"></p></div>

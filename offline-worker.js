@@ -1,11 +1,12 @@
-const cacheName="jannatun-nayem-shell-mobile-ui-v1";
+const uiVersion=5;
+const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}`;
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
 const modules=["firebase-app","firebase-auth","firebase-firestore"].map(name=>new URL("vendor/"+name+".js",scope).href);
-const interfaceAssets=["mobile-ui.css","cemetery-logo-small.webp","cemetery-logo.webp"]
- .map(name=>new URL("assets/"+name,scope).href);
+const interfaceUrl=name=>new URL(`assets/${name}?v=${uiVersion}`,scope).href;
+const interfaceAssets=["mobile-ui.css","cemetery-logo-small.webp","cemetery-logo.webp"].map(interfaceUrl);
 const assets=[shell,...modules,...interfaceAssets];
-const logoFallback=new URL("assets/cemetery-logo.png",scope).href;
+const logoFallback=interfaceUrl("cemetery-logo.png");
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
@@ -25,27 +26,25 @@ self.addEventListener("activate",event=>{
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=="GET"||url.origin!==scope.origin)return;
- if(request.mode==="navigate"&&(url.pathname===scope.pathname||url.pathname===new URL(shell).pathname)){
+ const navigation=request.mode==="navigate"&&(url.pathname===scope.pathname||url.pathname===new URL(shell).pathname);
+ if(navigation||interfaceAssets.includes(url.href)||url.href===logoFallback){
   event.respondWith((async()=>{
    const cache=await caches.open(cacheName);
+   const key=navigation?shell:url.href;
    try{
-    const response=await fetch(request);
-    if(response.ok&&response.headers.get("content-type")?.includes("text/html")){
-     await cache.put(shell,response.clone()).catch(()=>{});
+    const response=await fetch(request,{cache:"no-cache"});
+    if(response.ok&&(!navigation||response.headers.get("content-type")?.includes("text/html"))){
+     await cache.put(key,response.clone()).catch(()=>{});
     }
     return response;
-   }catch(error){
-    return await cache.match(shell)||Response.error();
+   }catch{
+    return await cache.match(key)||Response.error();
    }
   })());
- }else if(modules.includes(url.href)||interfaceAssets.includes(url.href)||url.href===logoFallback){
+ }else if(modules.includes(url.href)){
   event.respondWith((async()=>{
    const cache=await caches.open(cacheName);
-   const saved=await cache.match(url.href);
-   if(saved)return saved;
-   const response=await fetch(request);
-   if(response.ok&&url.href===logoFallback)await cache.put(url.href,response.clone()).catch(()=>{});
-   return response;
+   return await cache.match(url.href)||fetch(request);
   })());
  }
 });
