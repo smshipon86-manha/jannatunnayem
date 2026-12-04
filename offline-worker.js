@@ -1,4 +1,4 @@
-const cacheName="jannatun-nayem-shell-19-30-v1";
+const cacheName="jannatun-nayem-shell-31-41-v1";
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
 const modules=["firebase-app","firebase-auth","firebase-firestore"].map(name=>new URL("vendor/"+name+".js",scope).href);
