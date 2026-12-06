@@ -417,14 +417,39 @@ th { font-weight: 600; }
 
 .person-cell { display: inline-flex; align-items: center; gap: .42rem; max-inline-size: min(16rem, 60vw); }
 .person-cell > span { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
+.people-table .person-photo-column { inline-size: 1%; text-align: center; }
+.people-table .person-name .person-cell { min-inline-size: 12rem; max-inline-size: 18rem; }
+.people-table .person-name .person-cell > span {
+  min-inline-size: auto;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.list-photo, .photo-preview-button, .photo-placeholder {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+.list-photo, .photo-preview-button, #photoViewClose { touch-action: manipulation; }
+.list-photo > img, .photo-preview-button > img { pointer-events: none; }
+.photo-placeholder {
+  inline-size: 2.65rem;
+  block-size: 2.65rem;
+  background: var(--soft);
+  color: var(--mu);
+}
 .person-photo, .photo-preview {
+  display: block;
   flex: none;
   inline-size: 2.65rem;
   block-size: 2.65rem;
-  border-radius: .6rem;
+  border-radius: 50%;
   object-fit: cover;
   background: var(--soft);
 }
+.list-photo.av { display: grid; padding: 0; background: transparent; }
+.list-photo.av .person-photo { inline-size: 100%; block-size: 100%; }
 .record-edit {
   display: inline-grid;
   place-items: center;
@@ -468,6 +493,24 @@ th { font-weight: 600; }
   border-radius: .58rem;
 }
 .photo-choices .ed, .crop-actions .ed { background: var(--soft); color: var(--pr); }
+.photo-choices .photo-preview-button { padding: 0; border-radius: 50%; }
+#photoView { width: min(37rem, calc(100vw - 1.5rem)); }
+.photo-view-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-block-end: .55rem;
+}
+.photo-view-heading h2 { margin: 0; overflow-wrap: break-word; min-inline-size: 0; }
+#photoViewClose { flex: none; margin: 0; border-radius: .58rem; background: var(--soft); color: var(--pr); }
+#photoViewImage {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 70vh;
+  border-radius: .55rem;
+  object-fit: contain;
+}
 #photoCrop { width: min(27rem, calc(100vw - 1.5rem)); }
 .crop-help { margin: 0 0 .55rem; }
 #photoCropPreview {
@@ -561,6 +604,8 @@ th { font-weight: 600; }
   .cm > *, .hub > * { min-inline-size: 0; overflow-wrap: anywhere; }
   .wrap:not(.grave-results) table { white-space: nowrap; }
   .wrap:not(.grave-results) :is(th, td) { white-space: nowrap; }
+  .people-table :is(.person-photo-column, .person-sequence, .person-name) { padding-inline: .35rem; }
+  .people-table .person-name .person-cell { min-inline-size: clamp(8.5rem, 40vw, 12rem); }
 
   .search-results { padding: 0; border: 0; background: transparent; box-shadow: none; }
   .search-results h2 { font-size: 1.28rem; }

@@ -123,14 +123,14 @@ dialog::backdrop{background:#0009}
 
 .photo-button{background:none;border:0;padding:0;cursor:pointer}
 </style>
-<link rel="stylesheet" href="./assets/mobile-ui.css?v=13">
+<link rel="stylesheet" href="./assets/mobile-ui.css?v=14">
 </head>
 <body>
 <header class="app-header">
  <div class="hd">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=13">
-   <img src="./assets/cemetery-logo.png?v=13" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
+   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=14">
+   <img src="./assets/cemetery-logo.png?v=14" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
   </picture>
   <div class="brand-copy"><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div>
   <button id="guestLogin" type="button" data-k="login" aria-label="অ্যাডমিন লগইন">লগইন</button>
@@ -162,7 +162,7 @@ dialog::backdrop{background:#0009}
  </div>
 </section>
 
-<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table id="dpub"></table></div></div>
+<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table class="people-table" id="dpub"></table></div></div>
  <div class="card admin-only"><h3>দান রসিদ ও ইতিহাস</h3><p class="mu" id="donHistSummary"></p><div class="wrap"><table id="donHistTable"></table></div></div>
 </section>
 
@@ -256,7 +256,7 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="setd"><button class="b bk" data-go="setup">← সেটআপে ফিরুন</button><div class="card"><h2>দাতা সদস্য সেটআপ <span class="mu" id="dsum"></span></h2>
  <form id="df"><label class="fl" for="dn"><span>দাতার নাম</span><input id="dn" placeholder="নাম" required></label><label class="fl" for="dp"><span>পিতা বা স্বামীর নাম</span><input id="dp" placeholder="পিতা/স্বামীর নাম"></label><label class="fl" for="dr"><span>ঠিকানা</span><input id="dr" placeholder="ঠিকানা"></label><label class="fl" for="dm"><span>দাতার মোবাইল</span><input id="dm" placeholder="মোবাইল নাম্বার" inputmode="numeric"></label>
   <label class="fl" for="dk"><span>দানের ধরন</span><select id="dk"><option>জমি</option><option>টাকা</option></select></label><label class="fl" for="dv"><span>দানের পরিমাণ</span><div class="un"><input id="dv" type="number" min="0" step="any" placeholder="পরিমাণ" required><span id="du">শতক</span></div></label><div data-photo-slot="dpic" data-photo-label="ছবি"></div><button class="b">যোগ করুন</button></form>
- <div class="wrap"><table id="dtb"></table></div></div>
+ <div class="wrap"><table class="people-table" id="dtb"></table></div></div>
  <div class="card sup"><h2>সিএসভি থেকে দাতা যোগ</h2><button class="b" id="dsamp">নমুনা CSV ডাউনলোড</button><label class="fl" for="dcsv"><span>দাতার CSV ফাইল</span><input id="dcsv" type="file" accept=".csv" style="margin-top:8px"></label><p class="mu">কলামের ক্রম: নাম, পিতা/স্বামীর নাম, ঠিকানা, মোবাইল নাম্বার, ধরন (জমি/টাকা), পরিমাণ। জমির পরিমাণ শতকে, টাকার পরিমাণ টাকায় লিখুন।</p><pre id="donorCsvResult" role="status" style="white-space:pre-wrap"></pre></div></section>
 
 <section class="pg" id="setb"><button class="b bk" data-go="setup">← সেটআপে ফিরুন</button><div class="card sup"><h2>ব্যাকআপ</h2><button class="b" id="exp">ব্যাকআপ ডাউনলোড (JSON)</button>
@@ -275,8 +275,8 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="login" aria-labelledby="loginHeading">
  <div class="card login-card">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=13">
-   <img src="./assets/cemetery-logo.png?v=13" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
+   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=14">
+   <img src="./assets/cemetery-logo.png?v=14" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
   </picture>
   <h2 id="loginHeading">অ্যাডমিন লগইন</h2>
   <p class="mu login-intro">সাধারণ লগইন এই ট্যাবেই থাকে।</p>
@@ -326,7 +326,7 @@ dialog::backdrop{background:#0009}
  <label class="fl" for="mcsv"><span>সদস্যের CSV ফাইল</span><input id="mcsv" type="file" accept=".csv" style="margin-top:8px"></label><p class="mu">রিপোর্টের সদস্য তালিকায় NID পূরণ করে এই ফর্মে দিন। সদস্যের আইডি থাকলে শুধু NID আপডেট হবে। নতুন সদস্যের আইডি ঘর ফাঁকা রাখুন।</p><pre id="memberCsvResult" role="status" style="white-space:pre-wrap"></pre>
  <p class="mu">কলামের ক্রম: সদস্যের নাম, পিতার নাম, গ্রাম/মহল্লা কোড, মোবাইল, এনআইডি, সদস্য হওয়ার তারিখ, চাঁদার পরিমাণ। গ্রাম/মহল্লা কোড সেটআপের কোডের সঙ্গে মিলতে হবে। তারিখ ও চাঁদা ফাঁকা রাখলে ফাঁকাই থাকবে। প্রথম সারিতে শিরোনাম থাকলে বাদ যাবে।</p></div>
  <div class="card"><h2>সদস্য তালিকা <span id="mc" class="mu"></span></h2>
- <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table id="mtb"></table></div></div>
+ <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
 </section>
 
 <section class="pg" id="coll"><div class="card"><h2>নতুন কালেকশন</h2>
@@ -701,7 +701,7 @@ function clearPrivateUi(){
  openReceiptId=null;
  window.__outs=[];
  for(const col of Object.keys(editing))endEdit(col);
- closePhotoCrop();closeMod();clearPrepared();
+ closePhotoView();closePhotoCrop();closeMod();clearPrepared();
  clearTimeout(toast.t);
 }
 function resetSession(){
@@ -3073,7 +3073,7 @@ const FM={graves:{f:"gf",m:{name:"gn",father:"gp",gender:"gg",birthDate:"gb",dea
  committee:{f:"cf",m:{name:"cn",post:"cp",mobile:"cm"}},
  donors:{f:"df",m:{name:"dn",father:"dp",address:"dr",mobile:"dm",kind:"dk",value:"dv"}},
  transactions:{f:"tf",m:{type:"tt",category:"tc",amount:"ta",date:"td",note:"tn"}}};
-const EDATTR={g:"graves",m:"members",c:"committee",t:"transactions"};
+const EDATTR={g:"graves",c:"committee",t:"transactions"};
 const editing={};
 const recs=c=>({graves,members,committee,donors,transactions:trans,notices,plots})[c];
 function endEdit(c){const f=$(FM[c].f);editing[c]=null;f.reset();const b=f.querySelector("button.b");if(b.dataset.t0)b.textContent=b.dataset.t0;const x=f.querySelector(".cx");if(x)x.remove();if(c=="donors")$("du").textContent="শতক"}
@@ -3147,13 +3147,16 @@ const amt=d=>{const v=String(d.value??"").trim(),u=d.kind=="জমি"?"শত�
 const thumb=g=>g.thumb?`<button class="photo-button" type="button" data-v="${esc(g.id)}" aria-label="${esc(g.name)} কবরের ছবি"><img class="th" loading="lazy" src="${safeSrc(g.thumb)}" alt=""></button>`:"—";
 const photoSelections=new WeakMap(),photoLoads=new WeakMap();
 const photoCropDialog=$("photoCrop"),cropPreview=$("photoCropPreview"),photoZoom=$("photoZoom");
+const photoViewDialog=$("photoView"),photoViewTitle=$("photoViewTitle"),photoViewImage=$("photoViewImage");
 let cropWorking=null;
 
 function photoPicker(id,label,existing=""){
  const src=safeSrc(existing);
  return `<fieldset class="photo-picker"><legend>${esc(label)}</legend>
   <div class="photo-choices">
-   <img class="photo-preview" alt="ছবির প্রিভিউ" ${src?`src="${src}"`:"hidden"}>
+   <button class="photo-button photo-preview-button" type="button" data-view-photo aria-label="ছবি বড় করে দেখুন" ${src?"":"hidden"}>
+    <img class="photo-preview" alt="" ${src?`src="${src}"`:""}>
+   </button>
    <button class="ed" type="button" data-pick-photo="${id}">গ্যালারি</button>
    <button class="ed" type="button" data-pick-photo="${id}_camera">ক্যামেরা</button>
    <button class="ed" type="button" data-clear-photo hidden>বাছাই বাতিল</button>
@@ -3190,8 +3193,26 @@ function photoValue(id,maxSize=240,quality=.7){
 function previewPhoto(picker,src){
  const preview=picker.querySelector(".photo-preview");
  if(src)preview.src=src;else preview.removeAttribute("src");
- preview.hidden=!src;
+ preview.closest("button").hidden=!src;
 }
+function closePhotoView(){
+ if(photoViewDialog.open)photoViewDialog.close();
+ photoViewImage.removeAttribute("src");
+ photoViewTitle.textContent="ছবি";
+}
+photoViewDialog.addEventListener("close",()=>{if(!photoViewDialog.open)closePhotoView()});
+photoViewDialog.addEventListener("click",e=>{if(e.target===photoViewDialog)closePhotoView()});
+$("photoViewClose").onclick=closePhotoView;
+document.addEventListener("click",e=>{
+ const button=e.target.closest("[data-view-photo]");
+ if(!button)return;
+ const picker=button.closest(".photo-picker"),selected=photoSelections.get(picker)?.image;
+ const src=safeSrc(selected?selected.toDataURL("image/jpeg",.83):button.querySelector("img")?.getAttribute("src"));
+ if(!src)return;
+ photoViewTitle.textContent=button.dataset.viewPhoto||"ছবি";
+ photoViewImage.src=src;
+ photoViewDialog.showModal();
+});
 function clearPhotoSelection(picker){
  const selected=photoSelections.get(picker);
  if(!selected)return;
@@ -3337,9 +3358,11 @@ $("noticeForm").onsubmit=async e=>{e.preventDefault();
 
 /* ===== কমিটি ও দাতা ===== */
 const dSorted=()=>[...donors].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
-function listPhoto(value){
+function listPhoto(value,name="",avatar=false){
  const src=safeSrc(value);
- return src?`<img class="person-photo" src="${src}" alt="" loading="lazy" decoding="async">`:"";
+ if(!src)return "";
+ const label=name?esc(name+" — ছবি বড় করে দেখুন"):"ছবি বড় করে দেখুন";
+ return `<button class="photo-button list-photo${avatar?" av":""}" type="button" data-view-photo="${esc(name)}" aria-label="${label}"><img class="person-photo" src="${src}" alt="" loading="lazy" decoding="async"></button>`;
 }
 function recordEditSign(col,row){
  if(!admin)return "";
@@ -3350,16 +3373,20 @@ document.addEventListener("click",e=>{
  const button=e.target.closest("[data-record-edit]");
  if(button&&admin)openEdit(button.dataset.recordEdit,button.dataset.editId);
 });
-function donorName(row){
- return `<div class="person-cell">${listPhoto(row.photo)}<span>${esc(row.name)}</span>${recordEditSign("donors",row)}</div>`;
+function personPhotoCell(row){
+ return `<td class="person-photo-column">${listPhoto(row.photo,row.name)||'<span class="photo-placeholder" role="img" aria-label="ছবি নেই">—</span>'}</td>`;
+}
+function personNameCell(col,row){
+ const inactive=col==="members"&&row.active===false;
+ return `<td class="person-name"><div class="person-cell"><span>${esc(row.name)}${inactive?' <small>(নিষ্ক্রিয়)</small>':""}</span>${inactive?"":recordEditSign(col,row)}</div></td>`;
 }
 function drawDonors(){
  const d=dSorted();
  const land=d.filter(x=>x.kind=="জমি").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
  const money=d.filter(x=>x.kind=="টাকা").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
  $("dcount").textContent=`(${bn(d.length)} জন · নথিভুক্ত জমি ${bn(land)} শতক · অর্থ ${tk(money)})`;
- $("dpub").innerHTML="<tr><th>ক্রমিক</th><th>নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>"+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
-  (pageRows("dpub",d,drawDonors).map((x,i)=>`<tr><td>${bn((pst.dpub-1)*PSZ+i+1)}</td><td>${donorName(x)}</td><td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join("")||`<tr><td colspan="${admin?7:6}" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>`);
+ $("dpub").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">ক্রমিক</th><th class="person-name">নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>'+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
+  (pageRows("dpub",d,drawDonors).map((x,i)=>`<tr>${personPhotoCell(x)}<td class="person-sequence">${bn((pst.dpub-1)*PSZ+i+1)}</td>${personNameCell("donors",x)}<td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join("")||`<tr><td colspan="${admin?8:7}" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>`);
  drawDonorHistory();
 }
 function drawDonorHistory(){
@@ -3396,7 +3423,7 @@ function drawCom(){
  const c=cmSorted();
  for(const [group,id] of [["advisory","cmlAdvisory"],["managing","cml"]]){
   const rows=c.filter(member=>committeeGroup(member)===group);
-  $(id).innerHTML=pageRows(id,rows,drawCom).map(m=>`<div class="pc committee-card">${recordEditSign("committee",m)}${m.photo?`<img class="av" src="${safeSrc(m.photo)}" alt="" style="object-fit:cover;padding:0">`:`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join("")||'<p class="mu">এই তালিকায় এখনো কোনো সদস্য যোগ করা হয়নি।</p>';
+  $(id).innerHTML=pageRows(id,rows,drawCom).map(m=>`<div class="pc committee-card">${recordEditSign("committee",m)}${listPhoto(m.photo,m.name,true)||`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join("")||'<p class="mu">এই তালিকায় এখনো কোনো সদস্য যোগ করা হয়নি।</p>';
  }
 }
 function reconciliationReport(){
@@ -3508,12 +3535,12 @@ function drawSetup(){
  const ar=document.getElementById("runAudit");if(ar)ar.onclick=reconciliationReport;const al=document.getElementById("loadAuditLogs");if(al)al.onclick=showAuditLogs;
  drawFeeTools();
  $("ctb").innerHTML="<tr><th>নাম</th><th>পদবী</th><th>তালিকা</th><th>মোবাইল</th><th></th></tr>"+
-  pageRows("ctb",cmSorted(),drawSetup).map(m=>`<tr><td><div class="person-cell">${listPhoto(m.photo)}<span>${esc(m.name)}</span></div></td><td>${esc(m.post)}</td><td>${COMMITTEE_GROUPS[committeeGroup(m)]}</td><td>${esc(m.mobile)}</td><td><button class="d" data-c="${esc(m.id)}">মুছুন</button></td></tr>`).join("");
+  pageRows("ctb",cmSorted(),drawSetup).map(m=>`<tr><td><div class="person-cell">${listPhoto(m.photo,m.name)}<span>${esc(m.name)}</span></div></td><td>${esc(m.post)}</td><td>${COMMITTEE_GROUPS[committeeGroup(m)]}</td><td>${esc(m.mobile)}</td><td><button class="d" data-c="${esc(m.id)}">মুছুন</button></td></tr>`).join("");
  addEdit("c");
  const tot=donors.filter(d=>d.kind=="টাকা").reduce((a,d)=>a+(parseFloat(eng(d.value).replace(/,/g,""))||0),0);
  $("dsum").textContent=tot?`(টাকা দান মোট: ${tk(tot)})`:"";
- $("dtb").innerHTML="<tr><th>ক্রমিক</th><th>নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th><th>মোবাইল</th><th>ধরন</th><th>পরিমাণ</th><th></th></tr>"+
-  pageRows("dtb",dSorted(),drawSetup).map((d,i)=>`<tr><td>${bn((pst.dtb-1)*PSZ+i+1)}</td><td>${donorName(d)}</td><td>${esc(d.father)}</td><td>${esc(d.address)}</td><td>${esc(d.mobile)}</td><td>${esc(d.kind)}</td><td>${amt(d)}</td><td><button class="d" data-n="${esc(d.id)}">মুছুন</button></td></tr>`).join("");
+ $("dtb").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">ক্রমিক</th><th class="person-name">নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th><th>মোবাইল</th><th>ধরন</th><th>পরিমাণ</th><th></th></tr>'+
+  pageRows("dtb",dSorted(),drawSetup).map((d,i)=>`<tr>${personPhotoCell(d)}<td class="person-sequence">${bn((pst.dtb-1)*PSZ+i+1)}</td>${personNameCell("donors",d)}<td>${esc(d.father)}</td><td>${esc(d.address)}</td><td>${esc(d.mobile)}</td><td>${esc(d.kind)}</td><td>${amt(d)}</td><td><button class="d" data-n="${esc(d.id)}">মুছুন</button></td></tr>`).join("");
  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=async()=>{if(confirm("মুছে ফেলবেন?")){await DB.del("committee",b.dataset.c);load()}});
  document.querySelectorAll("[data-n]").forEach(b=>b.onclick=async()=>{if(confirm("মুছে ফেলবেন?")){await DB.del("donors",b.dataset.n);load()}});
 }
@@ -3768,8 +3795,8 @@ function drawMem(){
  const q=$("mq").value.trim().toLowerCase();
  const r=q?members.filter(m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
  $("mc").textContent=`(${bn(r.length)} জন)`;
- $("mtb").innerHTML="<tr><th>আইডি</th><th>নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>"+
-  pageRows("mtb",r,drawMem).map(m=>`<tr class="${m.active===false?"mu":""}"><td><b>${esc(midOf(m))}</b></td><td><div class="person-cell">${listPhoto(m.photo)}<span>${esc(m.name)}${m.active===false?' <small>(নিষ্ক্রিয়)</small>':""}</span></div></td><td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
+ $("mtb").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">আইডি</th><th class="person-name">নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>'+
+  pageRows("mtb",r,drawMem).map(m=>`<tr class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
  document.querySelectorAll("[data-reactivate]").forEach(b=>b.onclick=()=>reactivateFromList(b.dataset.reactivate));
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{const m=members.find(x=>x.id===b.dataset.m);if(!m||m.active===false)return;
    if(colls.some(c=>c.memberId===m.id&&c.status!=="void")){if(!confirm("এই সদস্যের কালেকশন/রসিদের ইতিহাস আছে। স্থায়ীভাবে মুছে না ফেলে নিষ্ক্রিয় করা হবে, ইতিহাস অক্ষত থাকবে। চালিয়ে যাবেন?"))return}
@@ -3895,7 +3922,7 @@ const EF={
  notices:[["title","শিরোনাম"],["body","বিস্তারিত","textarea"],["date","তারিখ","date"],["active","প্রকাশিত",[[true,"হ্যাঁ"],[false,"না"]]]],
  plots:[["plotNo","প্লট নম্বর"],["block","ব্লক"],["row","সারি"],["size","আয়তন","number"],["status","অবস্থা",[["available","খালি"],["reserved","সংরক্ষিত"],["maintenance","রক্ষণাবেক্ষণ"]]],["reservedFor","সংরক্ষিত ব্যক্তি"],["reservedMobile","সংরক্ষিত ব্যক্তির মোবাইল"],["reservedMemberId","সদস্য ID"],["note","ব্যক্তিগত নোট","textarea"]]
 };
-const KEY={graves:"g",members:"m",committee:"c",donors:"n",transactions:"t"};
+const KEY={graves:"g",committee:"c",transactions:"t"};
 const CAP={graves:"দাফন",members:"সদস্য",committee:"কমিটি",donors:"দাতা",transactions:"আয়-ব্যয়",notices:"নোটিশ",plots:"প্লট"};
 let modDraft=null;
 function openEdit(c,id){const r=recs(c).find(x=>x.id==id);if(!r)return;
@@ -3933,7 +3960,7 @@ graveDialog.addEventListener("click",e=>{if(e.target===graveDialog||e.target.clo
 /* সেভ হওয়া সারিতে ফিরে যাওয়া ও হলুদ চিহ্ন */
 function focusRow(c,id){
  let table={graves:"rt",members:"mtb",committee:"ctb",donors:"dtb",transactions:"ft",plots:"plotsTable",notices:"noticeAdminTable"}[c];
- let iconRow=c==="donors";
+ let iconRow=c==="donors"||c==="members";
  if(c==="donors"&&$("don").classList.contains("on"))table="dpub";
  if(c==="committee"&&$("com").classList.contains("on")){
   const member=committee.find(row=>row.id===id);
@@ -4200,7 +4227,7 @@ $("modform").onsubmit=async e=>{
 };
 /* ===== অনুমোদন তালিকায় বিস্তারিত: সম্পাদনায় কী বদলেছে ===== */
 function detailTable(p){const f=EF[p.col]||[];const d=p.data||{};const old=p.old||{};
- const photo=listPhoto(d.photo||d.thumb||p.photo);
+ const photo=listPhoto(p.photo||d.photo||d.thumb,d.name||old.name);
  const val=(t,v)=>{if(v==null||v==="")return "—";
   if(t==="collection")return collectionSourceLabel(v);
   if(t==="income"){const income=trans.find(t=>t.id===v);return income?[income.receipt,income.category,tk(income.amount)].join(" · "):v}
@@ -4438,6 +4465,13 @@ onAuthStateChanged(auth,user=>{void authChanged(user).catch(e=>toast(errMsg(e),"
   <button class="ed" type="button" id="photoKeepFull">পুরো ছবি রাখুন</button>
   <button class="b" type="button" id="photoApplyCrop">ক্রপ প্রয়োগ করুন</button>
  </div>
+</dialog>
+<dialog id="photoView" aria-labelledby="photoViewTitle">
+ <div class="photo-view-heading">
+  <h2 id="photoViewTitle">ছবি</h2>
+  <button class="ed" type="button" id="photoViewClose" autofocus>বন্ধ করুন</button>
+ </div>
+ <img id="photoViewImage" alt="বড় করে দেখা ছবি">
 </dialog>
 <div id="ovl" role="status"><div class="spin"></div><p id="ovt"></p></div>
 <div id="toast" role="status"></div>
