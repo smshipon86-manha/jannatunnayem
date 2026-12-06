@@ -413,61 +413,7 @@ th { font-weight: 600; }
 #le:empty { display: none; }
 
 .site-footer { padding: .2rem 1rem 1rem; text-align: center; }
-
-.photo-picker {
-  margin: 0;
-  padding: .4rem .6rem .55rem;
-  min-inline-size: 0;
-  border: 1px solid var(--bd);
-  border-radius: .75rem;
-}
-.photo-picker legend { padding-inline: .25rem; font-size: .89rem; color: var(--mu); }
-#modf .photo-picker { grid-column: 1 / -1; }
-.photo-choices, .crop-actions, .person-cell {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-}
-.photo-choices, .crop-actions { flex-wrap: wrap; }
-.photo-preview, .person-photo {
-  flex: none;
-  inline-size: 2.65rem;
-  block-size: 2.65rem;
-  border-radius: .6rem;
-  object-fit: cover;
-  background: var(--soft);
-}
-.photo-choices button, .crop-actions button {
-  min-block-size: 2.75rem;
-  margin: 0;
-  padding: .35rem .62rem;
-  border-radius: .58rem;
-}
-.photo-choices .ed, .crop-actions .ed { background: var(--soft); color: var(--pr); }
-.person-edit {
-  display: block;
-  min-block-size: 2.75rem;
-  margin: 0;
-  padding-inline: .15rem;
-  color: var(--pr);
-}
-#photoCrop { width: min(27rem, calc(100vw - 1.5rem)); }
-.crop-help { margin: 0 0 .55rem; }
-#photoCropPreview {
-  display: block;
-  inline-size: min(100%, 53vh, 21rem);
-  block-size: auto;
-  margin-inline: auto;
-  border-radius: .55rem;
-  background: var(--soft);
-  cursor: grab;
-  touch-action: none;
-}
-#photoCropPreview:active { cursor: grabbing; }
-.crop-zoom { margin-block: .6rem; }
-#photoZoom { padding: 0; min-block-size: 2.5rem; accent-color: var(--pr); }
-.crop-actions { justify-content: flex-end; }
-
+#com .committee-list + .committee-list { margin-block-start: 1.15rem; }
 #net {
   position: static;
   display: inline-flex;
