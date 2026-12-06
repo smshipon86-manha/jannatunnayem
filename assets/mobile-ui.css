@@ -414,6 +414,76 @@ th { font-weight: 600; }
 
 .site-footer { padding: .2rem 1rem 1rem; text-align: center; }
 #com .committee-list + .committee-list { margin-block-start: 1.15rem; }
+
+.person-cell { display: inline-flex; align-items: center; gap: .42rem; max-inline-size: min(16rem, 60vw); }
+.person-cell > span { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
+.person-photo, .photo-preview {
+  flex: none;
+  inline-size: 2.65rem;
+  block-size: 2.65rem;
+  border-radius: .6rem;
+  object-fit: cover;
+  background: var(--soft);
+}
+.record-edit {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border-radius: .6rem;
+}
+.record-edit > span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.62rem;
+  block-size: 1.62rem;
+  border-radius: .45rem;
+  background: var(--soft);
+  color: var(--pr);
+  font-size: 1.07rem;
+  line-height: 1;
+}
+.committee-card { position: relative; }
+.committee-card .record-edit { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+.adm .committee-card .av { width: 3rem; height: 3rem; }
+.committee-card.hl { outline: 2px solid var(--gold); }
+
+.photo-picker {
+  margin: 0;
+  padding: .4rem .6rem .55rem;
+  min-inline-size: 0;
+  border: 1px solid var(--bd);
+  border-radius: .75rem;
+}
+.photo-picker legend { padding-inline: .25rem; font-size: .89rem; color: var(--mu); }
+#modf .photo-picker { grid-column: 1 / -1; }
+.photo-choices, .crop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.photo-choices button, .crop-actions button {
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: .35rem .62rem;
+  border-radius: .58rem;
+}
+.photo-choices .ed, .crop-actions .ed { background: var(--soft); color: var(--pr); }
+#photoCrop { width: min(27rem, calc(100vw - 1.5rem)); }
+.crop-help { margin: 0 0 .55rem; }
+#photoCropPreview {
+  display: block;
+  inline-size: min(100%, 53vh, 21rem);
+  block-size: auto;
+  margin-inline: auto;
+  border-radius: .55rem;
+  background: var(--soft);
+  cursor: grab;
+  touch-action: none;
+}
+#photoCropPreview:active { cursor: grabbing; }
+.crop-zoom { margin-block: .6rem; }
+#photoZoom { padding: 0; min-block-size: 2.5rem; accent-color: var(--pr); }
+.crop-actions { justify-content: flex-end; }
 #net {
   position: static;
   display: inline-flex;
