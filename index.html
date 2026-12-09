@@ -126,12 +126,16 @@ dialog::backdrop{background:#0009}
 .notice-ticker .nt-label{flex:none;display:flex;align-items:center;padding:9px 12px;background:var(--pr);color:var(--onPr);font-weight:700;font-size:14px;white-space:nowrap}
 .notice-ticker .nt-view{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
 .notice-ticker .nt-track{display:inline-block;white-space:nowrap;padding-left:100%;line-height:1.9;font-family:var(--nt-font,inherit);font-size:var(--nt-size,16px);color:var(--nt-color,var(--tx));animation:ntMove var(--nt-dur,30s) linear infinite}
-.bg-red{color:#c62828;font-weight:700}
-@media(prefers-color-scheme:dark){.bg-red{color:#ff7b72}}
-.suggest-list{border:1px solid var(--bd);border-radius:10px;background:var(--card);max-height:260px;overflow:auto}
-.suggest-list button,.suggest-list .none{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit}
+.bg-red{color:#d50000 !important;font-weight:800 !important}
+@media(prefers-color-scheme:dark){.bg-red{color:#ff6b6b !important}}
+.committee-card .record-delete{position:absolute;inset-block-start:0;inset-inline-start:0}
+.record-delete>span{color:var(--rd) !important}
+.suggest-list{border:2px solid #e0a800;border-radius:10px;background:#fff6d6;max-height:260px;overflow:auto;box-shadow:0 4px 12px #0002}
+@media(prefers-color-scheme:dark){.suggest-list{background:#3a3110;border-color:#b88a00}}
+.suggest-list button,.suggest-list .none{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #e0a80066;background:transparent;color:var(--tx);font:inherit}
 .suggest-list button{cursor:pointer}.suggest-list button:last-child,.suggest-list .none:last-child{border-bottom:0}
-.suggest-list button:hover,.suggest-list button:focus-visible{background:var(--bg)}
+.suggest-list button:hover,.suggest-list button:focus-visible{background:#ffe9a0;color:#1d2a22}
+@media(prefers-color-scheme:dark){.suggest-list button:hover,.suggest-list button:focus-visible{background:#574a14;color:#fff}}
 .suggest-list small{color:var(--mu);display:block}
 .notice-ticker .nt-view:hover .nt-track,.notice-ticker .nt-view:active .nt-track,.notice-ticker .nt-view:focus-within .nt-track{animation-play-state:paused}
 .notice-ticker .nt-item{margin-right:56px}
@@ -362,7 +366,7 @@ dialog::backdrop{background:#0009}
  <form id="kf">
   <label class="fl" for="kt"><span>প্রদানকারীর ধরন</span><select id="kt"><option>সদস্য</option><option>বাইরের ব্যক্তি</option></select></label>
   <label class="fl" for="kvil"><span>গ্রাম বা মহল্লা</span><select id="kvil" aria-label="গ্রাম বা মহল্লা"></select></label>
-  <label class="fl" for="ksearch"><span>সদস্য খুঁজুন</span><input id="ksearch" type="search" aria-label="আইডি, নাম বা পিতার নাম দিয়ে সদস্য খুঁজুন" placeholder="আইডি, নাম বা পিতার নাম লিখুন" autocomplete="off"></label>
+  <label class="fl" for="ksearch"><span>সদস্য খুঁজুন</span><input id="ksearch" type="search" aria-label="আইডি, নাম, পিতার নাম বা মোবাইল দিয়ে সদস্য খুঁজুন" placeholder="আইডি, নাম, পিতার নাম বা মোবাইল লিখুন" autocomplete="off"></label>
   <div id="ksuggest" class="suggest-list" role="listbox" aria-label="সদস্যের পরামর্শ" style="grid-column:1/-1" hidden></div>
   <label class="fl" for="kid" hidden><span>সদস্য আইডি</span><input id="kid" aria-label="সদস্য আইডি" aria-describedby="kReview" placeholder="সদস্য আইডি, যেমন PV-001 (ঐচ্ছিক)"></label>
   <label class="fl" for="kmem"><span>সদস্য নির্বাচন</span><select id="kmem" aria-label="সদস্য বেছে নিন"></select></label>
@@ -406,7 +410,7 @@ dialog::backdrop{background:#0009}
 
 <section class="pg" id="rep">
  <div class="card sup"><h2>ম্যানেজিং কমিটির তালিকা</h2><p class="mu">উপদেষ্টা মণ্ডলী ও ম্যানেজিং কমিটির সব সদস্যের তালিকা CSV ফাইলে ডাউনলোড করুন। কলাম: কোড, পদবি, নাম, মোবাইল নাম্বার, রক্তের গ্রুপ, তালিকা (নমুনা CSV-র মতোই)।</p><button class="b" id="comcsv">ম্যানেজিং কমিটির তালিকা ডাউনলোড (CSV)</button></div>
- <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে CSV ফাইলে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড (CSV)</button></div>
+ <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে CSV ফাইলে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><p class="mu" id="memcsvCount" role="status"></p><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড (CSV)</button></div>
  <div class="card"><h2>মাসভিত্তিক রিপোর্ট</h2><div class="wrap"><table id="mt"></table></div></div>
  <div class="card"><h2>খাতভিত্তিক সারাংশ</h2><div class="wrap"><table id="ct"></table></div>
  <br><button class="b sup" id="csv">CSV ডাউনলোড (লেনদেন)</button></div>
@@ -2736,7 +2740,7 @@ function fillKmem(id=$("kmem").value){
  const list=members.filter(m=>{
   if(m.active===false||!matchesVillageCode(m,village))return false;
   if(!words.length)return true;
-  const hay=[midOf(m),m.serial,m.name,m.father].map(searchText).join(" ");
+  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
   return words.every(word=>hay.includes(word));
  });
  $("kmem").replaceChildren(new Option(words.length&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
@@ -2815,7 +2819,7 @@ function drawSuggest(){
  const village=$("kvil").value;
  const list=members.filter(m=>{
   if(m.active===false||!matchesVillageCode(m,village))return false;
-  const hay=[midOf(m),m.serial,m.name,m.father].map(searchText).join(" ");
+  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
   return words.every(word=>hay.includes(word));
  });
  box.replaceChildren();
@@ -3742,6 +3746,23 @@ function recordEditSign(col,row){
  const label=esc((row.name||"সদস্য")+" সম্পাদনা");
  return `<button class="ed record-edit" type="button" data-record-edit="${col}" data-edit-id="${esc(row.id)}" aria-label="${label}" title="${label}"><span aria-hidden="true">✎</span></button>`;
 }
+function recordDeleteSign(col,row){
+ if(!admin||me?.role!=="super"||!["committee","donors"].includes(col))return "";
+ const label=esc((row.name||"সদস্য")+" মুছুন");
+ return `<button class="ed record-edit record-delete" type="button" data-record-delete="${col}" data-delete-id="${esc(row.id)}" aria-label="${label}" title="${label}"><span aria-hidden="true">🗑</span></button>`;
+}
+document.addEventListener("click",async e=>{
+ const del=e.target.closest("[data-record-delete]");
+ if(del){
+  if(!admin||me?.role!=="super")return;
+  const col=del.dataset.recordDelete,id=del.dataset.deleteId;
+  if(!["committee","donors"].includes(col))return;
+  const row=recs(col).find(x=>x.id===id);if(!row)return;
+  if(!confirm("\""+(row.name||"")+"\" কে মুছে ফেলবেন? এটি ফেরানো যাবে না।"))return;
+  try{await DB.del(col,id);await load()}catch(x){if(!x.shown&&!x.cancel)toast(errMsg(x),"err")}
+  return;
+ }
+});
 document.addEventListener("click",e=>{
  const button=e.target.closest("[data-record-edit]");
  if(button&&admin)openEdit(button.dataset.recordEdit,button.dataset.editId);
@@ -3751,7 +3772,7 @@ function personPhotoCell(row){
 }
 function personNameCell(col,row){
  const inactive=col==="members"&&row.active===false;
- return `<td class="person-name"><div class="person-cell"><span>${esc(row.name)}${inactive?' <small>(নিষ্ক্রিয়)</small>':""}</span>${inactive?"":recordEditSign(col,row)}</div></td>`;
+ return `<td class="person-name"><div class="person-cell"><span>${esc(row.name)}${inactive?' <small>(নিষ্ক্রিয়)</small>':""}</span>${inactive?"":recordEditSign(col,row)}${recordDeleteSign(col,row)}</div></td>`;
 }
 function drawDonors(){
  const d=dSorted();
@@ -3796,7 +3817,7 @@ function drawCom(){
  const c=cmSorted();
  for(const [group,id] of [["advisory","cmlAdvisory"],["managing","cml"]]){
   const rows=c.filter(member=>committeeGroup(member)===group);
-  $(id).innerHTML=pageRows(id,rows,drawCom).map(m=>`<div class="pc committee-card">${recordEditSign("committee",m)}${listPhoto(m.photo,m.name,true)||`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}${m.bloodGroup?` <span class="bg-red">(${esc(m.bloodGroup)})</span>`:""}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join("")||'<p class="mu">এই তালিকায় এখনো কোনো সদস্য যোগ করা হয়নি।</p>';
+  $(id).innerHTML=pageRows(id,rows,drawCom).map(m=>`<div class="pc committee-card">${recordEditSign("committee",m)}${recordDeleteSign("committee",m)}${listPhoto(m.photo,m.name,true)||`<div class="av">${esc([...(m.name||"?")][0])}</div>`}<b>${esc(m.name)}${m.bloodGroup?` <span class="bg-red">(${esc(m.bloodGroup)})</span>`:""}</b><span>${esc(m.post)}</span>${admin&&m.mobile?`<div class="mu">${esc(m.mobile)}</div>`:""}</div>`).join("")||'<p class="mu">এই তালিকায় এখনো কোনো সদস্য যোগ করা হয়নি।</p>';
  }
 }
 function reconciliationReport(){
@@ -4205,6 +4226,7 @@ async function reactivateFromList(id){
 }
 
 function drawMem(){
+ fillMemReportVillages();
  const q=$("mq").value.trim().toLowerCase();
  const r=q?members.filter(m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
  $("mc").textContent=`(${bn(r.length)} জন)`;
@@ -4262,8 +4284,17 @@ async function allocateMemberIds(code,transaction=null){
  };
  return transaction?allocate(transaction):runTransaction(db,allocate);
 }
-function fillVilSel(){const cur=$("mv").value,kc=$("kvil").value,dc=$("dvil").value,rc=$("memcsvVillage").value;
-  $("memcsvVillage").innerHTML='<option value="">সব গ্রাম/মহল্লা একসাথে</option>'+villages.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} (কোড-${esc(v.code)})</option>`).join("");$("memcsvVillage").value=rc;
+function fillMemReportVillages(){
+ const select=$("memcsvVillage"),current=select.value;
+ const count=code=>members.filter(m=>matchesVillageCode(m,code)).length;
+ select.innerHTML=`<option value="">সব গ্রাম/মহল্লা একসাথে — ${bn(members.length)} জন সদস্য</option>`+
+  villages.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} (কোড-${esc(v.code)}) — ${bn(count(v.code))} জন সদস্য</option>`).join("");
+ select.value=[...select.options].some(o=>o.value===current)?current:"";
+ $("memcsvCount").textContent="ডাউনলোড হবে: "+bn(count(select.value))+" জন সদস্য";
+}
+$("memcsvVillage").onchange=fillMemReportVillages;
+function fillVilSel(){const cur=$("mv").value,kc=$("kvil").value,dc=$("dvil").value,rc=0;
+  fillMemReportVillages();
  $("mv").innerHTML='<option value="">গ্রাম/মহল্লা বেছে নিন</option>'+villages.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} (কোড-${esc(v.code)})</option>`).join("");
  $("mv").value=cur;
  const nameOpt=villages.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} (কোড-${esc(v.code)})</option>`).join("");
@@ -4416,7 +4447,7 @@ function pageRows(id,rows,redraw){
 function tablePager(table,p,pages){
  const navId="pg_"+table.id;
  let nav=$(navId);
- if(pages<=1){nav?.remove();return}
+ if(pages<=1||table.id==="ctb"||table.id==="dtb"){nav?.remove();return}
  if(!nav){
   nav=document.createElement("div");nav.id=navId;nav.className="pgn";nav.setAttribute("aria-label","তালিকার পাতা");
   const anchor=table.tagName==="TABLE"?table.parentElement:table;
