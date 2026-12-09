@@ -160,12 +160,12 @@ dialog::backdrop{background:#0009}
 </header>
 <aside id="side"><div class="sh">অ্যাডমিন মেনু</div><nav id="nav" aria-label="প্রধান মেনু"><a class="lk" href="#search">হোম</a></nav></aside>
 <main>
+<div class="notice-ticker" id="noticeTicker" role="region" aria-label="নোটিশ" hidden><span class="nt-label">📢 নোটিশ</span><div class="nt-view" tabindex="0"><div class="nt-track" id="noticeTrack"></div></div></div>
 <p class="note" id="publicPrivacyMessage" role="status" hidden>প্রকাশ্য রেকর্ড যাচাই চলছে। অ্যাডমিন লগইন মেনু ব্যবহার করতে পারবেন।</p>
 
 <p class="note" id="initialStatus" role="status">অ্যাপ চালু হচ্ছে…</p>
 <p class="note" id="offlinePublicStatus" role="status" hidden>আগে সংরক্ষিত প্রকাশ্য তথ্য দেখানো হচ্ছে।</p>
 <section class="pg on" id="search" aria-labelledby="searchHeading">
- <div class="notice-ticker" id="noticeTicker" role="region" aria-label="নোটিশ" hidden><span class="nt-label">📢 নোটিশ</span><div class="nt-view" tabindex="0"><div class="nt-track" id="noticeTrack"></div></div></div>
  <div class="search-hero">
   <h2 id="searchHeading">কবর অনুসন্ধান</h2>
   <p>নাম, পিতা বা স্বামীর নাম কিংবা কবর নম্বর দিয়ে খুঁজুন।</p>
@@ -785,7 +785,7 @@ function clearHeader(){
  }else $("who").replaceChildren();
 }
 async function init(){
- admin=!!me;clearHeader();nav();resetMenu(admin?"dash":"search");await load();
+ admin=!!me;clearHeader();nav();resetMenu(admin&&me?.role==="super"?"dash":"search");await load();
 }
 async function authChanged(user){
  if(auth.currentUser?.uid!==user?.uid||user&&logoutRequested)return;
