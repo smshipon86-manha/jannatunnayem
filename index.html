@@ -146,14 +146,14 @@ dialog::backdrop{background:#0009}
 @keyframes ntMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.notice-ticker .nt-track{animation:none;padding:8px 10px;white-space:normal;display:block}.notice-ticker .nt-item{display:block;margin:0 0 4px}}
 </style>
-<link rel="stylesheet" href="./assets/mobile-ui.css?v=25">
+<link rel="stylesheet" href="./assets/mobile-ui.css?v=24">
 </head>
 <body>
 <header class="app-header">
  <div class="hd">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=25">
-   <img src="./assets/cemetery-logo.png?v=25" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
+   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=24">
+   <img src="./assets/cemetery-logo.png?v=24" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
   </picture>
   <div class="brand-copy"><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div>
   <button id="guestLogin" type="button" data-k="login" aria-label="অ্যাডমিন লগইন">লগইন</button>
@@ -192,7 +192,7 @@ dialog::backdrop{background:#0009}
  </div>
 </section>
 
-<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap responsive-records"><table class="people-table" id="dpub"></table><div class="mobile-records" id="dpubMobile"></div></div></div>
+<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table class="people-table" id="dpub"></table></div></div>
  <div class="card admin-only"><h3>দান রসিদ ও ইতিহাস</h3><p class="mu" id="donHistSummary"></p><div class="wrap"><table id="donHistTable"></table></div></div>
 </section>
 
@@ -316,8 +316,8 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="login" aria-labelledby="loginHeading">
  <div class="card login-card">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=25">
-   <img src="./assets/cemetery-logo.png?v=25" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
+   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=24">
+   <img src="./assets/cemetery-logo.png?v=24" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
   </picture>
   <h2 id="loginHeading">অ্যাডমিন লগইন</h2>
   <p class="mu login-intro">সাধারণ লগইন এই ট্যাবেই থাকে।</p>
@@ -369,49 +369,28 @@ dialog::backdrop{background:#0009}
  <label class="fl" for="mcsv"><span>সদস্যের CSV ফাইল</span><input id="mcsv" type="file" accept=".csv" style="margin-top:8px"></label><p class="mu">রিপোর্টের সদস্য তালিকায় NID পূরণ করে এই ফর্মে দিন। সদস্যের আইডি থাকলে শুধু NID ও রক্তের গ্রুপ আপডেট হবে (ফাঁকা ঘর বদলাবে না)। নতুন সদস্যের আইডি ঘর ফাঁকা রাখুন।</p><pre id="memberCsvResult" role="status" style="white-space:pre-wrap"></pre>
  <p class="mu">কলামের ক্রম: সদস্যের নাম, পিতার নাম, গ্রাম/মহল্লা কোড, মোবাইল, এনআইডি, সদস্য হওয়ার তারিখ, চাঁদার পরিমাণ, রক্তের গ্রুপ (A+, A-, B+, B-, AB+, AB-, O+, O-)। রক্তের গ্রুপ ফাঁকা রাখলে ফাঁকাই থাকবে। গ্রাম/মহল্লা কোড সেটআপের কোডের সঙ্গে মিলতে হবে (কলামের নাম: গ্রাম/মহল্লা কোড, যেমন PV)। তারিখ ও চাঁদা ফাঁকা রাখলে ফাঁকাই থাকবে। প্রথম সারিতে শিরোনাম থাকলে বাদ যাবে।</p></div>
  <div class="card"><h2>সদস্য তালিকা <span id="mc" class="mu"></span></h2>
- <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap responsive-records"><table class="people-table" id="mtb"></table><div class="mobile-records" id="mtbMobile"></div></div></div>
+ <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
 </section>
 
 <section class="pg" id="coll"><div class="card"><h2>নতুন কালেকশন</h2>
  <form id="kf">
   <label class="fl" for="kt"><span>প্রদানকারীর ধরন</span><select id="kt"><option>সদস্য</option><option>বাইরের ব্যক্তি</option></select></label>
-  <div id="kMemberFields" class="collection-fields">
-   <label class="fl" for="ksearch"><span>সদস্য খুঁজুন</span><input id="ksearch" type="search" aria-label="আইডি, নাম, পিতার নাম বা মোবাইল দিয়ে সদস্য খুঁজুন" placeholder="নাম, আইডি বা মোবাইল" autocomplete="off"></label>
-   <div id="ksuggest" class="suggest-list" role="listbox" aria-label="সদস্যের পরামর্শ" hidden></div>
-   <p id="kPicked" class="collection-picked" role="status" hidden><strong id="kPickedName" class="readable-name"></strong><bdi id="kPickedId"></bdi></p>
-   <details id="kMemberOptions" class="collection-details">
-    <summary>তালিকা বা গ্রাম দিয়ে সদস্য বাছুন</summary>
-    <div class="collection-detail-fields">
-     <label class="fl" for="kvil"><span>গ্রাম বা মহল্লা</span><select id="kvil" aria-label="গ্রাম বা মহল্লা"></select></label>
-     <label class="fl" for="kmem"><span>সদস্য নির্বাচন</span><select id="kmem" aria-label="সদস্য বেছে নিন"></select></label>
-    </div>
-   </details>
-   <label class="fl" for="kid" hidden><span>সদস্য আইডি</span><input id="kid" aria-label="সদস্য আইডি" aria-describedby="kReviewError" placeholder="সদস্য আইডি, যেমন PV-001 (ঐচ্ছিক)"></label>
-  </div>
-  <div id="kOutsideFields" class="collection-fields" hidden>
-   <label class="fl" for="kn"><span>প্রদানকারীর নাম</span><input id="kn" placeholder="নাম (বাইরের ব্যক্তি)"></label>
-   <label class="fl" for="km"><span>প্রদানকারীর মোবাইল</span><input id="km" placeholder="মোবাইল নম্বর" inputmode="numeric"></label>
-   <label class="fl" for="ka2"><span>ঠিকানা</span><input id="ka2" placeholder="ঠিকানা"></label>
-  </div>
-  <div class="collection-payment-fields">
-   <label class="fl" for="kp"><span>উদ্দেশ্য</span><select id="kp"><option>চাঁদা</option><option>দান</option><option>অন্যান্য</option></select></label>
-   <label class="fl" for="kyr"><span>চাঁদার বছর</span><input id="kyr" type="number" min="2000" max="2100" placeholder="বছর"></label>
-   <label class="fl" for="kam"><span>টাকার পরিমাণ</span><input id="kam" type="number" min=".01" step=".01" placeholder="পরিমাণ (৳)" required></label>
-   <label class="fl" for="kd"><span>রসিদের তারিখ</span><input id="kd" type="date" required></label>
-  </div>
-  <details id="kOptional" class="collection-details">
-   <summary>ঐচ্ছিক তথ্য <span id="kOptionalState" class="mu" hidden></span></summary>
-   <div class="collection-detail-fields">
-    <label class="fl" for="kno"><span>নোট</span><input id="kno" placeholder="নোট (ঐচ্ছিক)"></label>
-    <label class="fl" for="kIncome"><span>আগের আয়ের সঙ্গে মিল</span><select id="kIncome"><option value="">আগে আয় এন্ট্রি হয়নি</option></select></label>
-   </div>
-  </details>
-  <p id="kReviewError" class="collection-error exp" role="alert" hidden></p>
-  <div id="kReview" class="collection-review" aria-label="রসিদ যাচাইয়ের সারাংশ" hidden></div>
-  <button class="b">রসিদ কাটুন</button>
- </form>
+  <label class="fl" for="kvil"><span>গ্রাম বা মহল্লা</span><select id="kvil" aria-label="গ্রাম বা মহল্লা"></select></label>
+  <label class="fl" for="ksearch"><span>সদস্য খুঁজুন</span><input id="ksearch" type="search" aria-label="আইডি, নাম, পিতার নাম বা মোবাইল দিয়ে সদস্য খুঁজুন" placeholder="আইডি, নাম, পিতার নাম বা মোবাইল লিখুন" autocomplete="off"></label>
+  <div id="ksuggest" class="suggest-list" role="listbox" aria-label="সদস্যের পরামর্শ" style="grid-column:1/-1" hidden></div>
+  <label class="fl" for="kid" hidden><span>সদস্য আইডি</span><input id="kid" aria-label="সদস্য আইডি" aria-describedby="kReview" placeholder="সদস্য আইডি, যেমন PV-001 (ঐচ্ছিক)"></label>
+  <label class="fl" for="kmem"><span>সদস্য নির্বাচন</span><select id="kmem" aria-label="সদস্য বেছে নিন"></select></label>
+  <label class="fl" for="kn"><span>প্রদানকারীর নাম</span><input id="kn" placeholder="নাম (বাইরের ব্যক্তি)"></label><label class="fl" for="km"><span>প্রদানকারীর মোবাইল</span><input id="km" placeholder="মোবাইল নাম্বার" inputmode="numeric"></label><label class="fl" for="ka2"><span>ঠিকানা</span><input id="ka2" placeholder="ঠিকানা"></label>
+  <label class="fl" for="kp"><span>কালেকশনের উদ্দেশ্য</span><select id="kp"><option>চাঁদা</option><option>দান</option><option>অন্যান্য</option></select></label>
+  <label class="fl" for="kyr"><span>চাঁদার বছর</span><input id="kyr" type="number" min="2000" max="2100" placeholder="কোন বছরের চাঁদা"></label>
+  <label class="fl" for="kam"><span>টাকার পরিমাণ</span><input id="kam" type="number" min=".01" step=".01" placeholder="টাকার পরিমাণ (৳)" required></label>
+  <label class="fl" for="kd"><span>রসিদের তারিখ</span><input id="kd" type="date" required></label>
+  <label class="fl" for="kno"><span>নোট</span><input id="kno" placeholder="নোট (ঐচ্ছিক)"></label>
+  <label class="fl">এই টাকা আগে আয় হিসেবে এন্ট্রি হলে সেটি বেছে নিন<select id="kIncome"><option value="">আগে আয় এন্ট্রি হয়নি</option></select></label>
+  <p id="kReview" class="mu" style="grid-column:1/-1;margin:0" role="status"></p>
+  <button class="b">রসিদ কাটুন</button></form>
  <p class="mu">রসিদ নম্বর = সাল + মাস + ওই মাসের সিরিয়াল, যেমন 202612050। রসিদ কাটতে ইন্টারনেট লাগবে।</p></div>
- <div class="card"><h2>এই মাসের কালেকশন</h2><div class="wrap responsive-records"><table id="kt2"></table><div class="mobile-records" id="kt2Mobile"></div></div></div><div class="card" id="rcard" style="display:none"></div></section>
+ <div class="card"><h2>এই মাসের কালেকশন</h2><div class="wrap"><table id="kt2"></table></div></div><div class="card" id="rcard" style="display:none"></div></section>
 
 <section class="pg" id="hist"><div class="card"><h2>হিস্ট্রি খুঁজুন</h2>
  <label class="fl" for="hq"><span>হিস্ট্রি খুঁজুন</span><input id="hq" placeholder="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন"></label>
@@ -423,7 +402,7 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="due"><div class="card"><h2>বাকি তালিকা</h2>
  <label class="un">বছর<input id="dy" type="number" min="1000" max="9999"></label>
  <p class="mu">নির্বাচিত বছর পর্যন্ত সক্রিয় সদস্যদের বাকি। জমা ও অতিরিক্ত টাকা রসিদে লেখা বছরেই ধরা হয়।</p>
- <label class="fl" for="dvil"><span>গ্রাম বা মহল্লা বাছুন</span><select id="dvil" style="margin-bottom:8px"></select></label><div><button class="ed" id="dsee">👁 দেখুন</button> <button class="b sup" id="duc">বাকির তালিকা ডাউনলোড (CSV)</button></div><div class="wrap responsive-records" id="dtw" style="display:none;margin-top:10px"><table id="dut"></table><div class="mobile-records" id="dutMobile"></div></div></div></section>
+ <label class="fl" for="dvil"><span>গ্রাম বা মহল্লা বাছুন</span><select id="dvil" style="margin-bottom:8px"></select></label><div><button class="ed" id="dsee">👁 দেখুন</button> <button class="b sup" id="duc">বাকির তালিকা ডাউনলোড (CSV)</button></div><div class="wrap" id="dtw" style="display:none;margin-top:10px"><table id="dut"></table></div></div></section>
 
 <section class="pg" id="fin">
  <div class="card"><h2>আয় / ব্যয় এন্ট্রি</h2>
@@ -894,13 +873,12 @@ function clearPrivateUi(){
  for(const input of document.querySelectorAll("main input[type=file]"))input.value="";
  for(const id of ["mq","hq","kid","ksearch","kam","pw","lem"])$(id).value="";
  for(const id of ["mv","kmem","kvil","dvil","feeMember","tCollection","kIncome","vlist","vlist2","plotList",
-  "rt","mtb","mtbMobile","ft","mt","ct","yt","kt2","kt2Mobile","hqt","hqc","hdet","rcard","dut","dutMobile","dpubMobile","vtb","ctb","dtb",
+  "rt","mtb","ft","mt","ct","yt","kt2","hqt","hqc","hdet","rcard","dut","vtb","ctb","dtb",
   "plotsTable","plotStats","plotMap","plotWarn","noticeAdminTable","donHistTable","donHistSummary",
   "pc","pl","mc","dsum","donorCsvResult","committeeCsvResult","memberCsvResult","auditReport","auditLogsView","feeAdjustPreview","restoreState","restoreHint","backupCheckResult",
   "modf","modt","lbc","kReview","who","toast","ovt"
  ])$(id)?.replaceChildren();
  for(const id of ["hdet","rcard","dtw","ovl","toast"])$(id).style.display="none";
- for(const id of ["kOptional","kMemberOptions"])$(id).open=false;
  if($("lb").open)$("lb").close();
  $("lbc").removeAttribute("data-id");
  $("dsee").textContent="👁 দেখুন";
@@ -989,7 +967,6 @@ $("retryPrivateRead").onclick=retryPrivateRead;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tk=n=>"৳ "+Number(n||0).toLocaleString("bn-BD");
 const bn=n=>Number(n||0).toLocaleString("bn-BD");
-const receiptYearText=year=>Number(year).toLocaleString("bn-BD",{useGrouping:false});
 let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],plots=[],cfg={},cfgExists=false,admin=false;
 const settingsEdits=new Map();
 const settingsFields={sn:"name",st:"total",ss:"reserved",so:"opening",sfont:"font"};
@@ -3608,41 +3585,19 @@ function refreshCollectionAmount(fromYearInput=false){
  amountContext=context;suggestedAmount=suggestion;
  renderCollectionReview();
 }
-function updateCollectionOptionalState(){
- const linked=!!$("kIncome").value,note=!!$("kno").value.trim();
- const state=$("kOptionalState");
- state.textContent=linked?"আগের আয় যুক্ত":note?"নোট আছে":"";
- state.hidden=!linked&&!note;
-}
 function renderCollectionReview(){
  refreshIncomeMatches();
- updateCollectionOptionalState();
  const memberMode=$("kt").value==="সদস্য",input=$("kid"),member=chosenMember();
  const typed=memberMode?lookupMemberId(input.value):null;
  const error=typed?.error||(typed?.member&&typed.member.id!==member?.id?"আইডি ও নির্বাচিত সদস্য মিলছে না":"");
  input.setCustomValidity(error);
  input.setAttribute("aria-invalid",String(!!error));
- const alert=$("kReviewError");
- alert.textContent=error;alert.hidden=!error;
- const picked=$("kPicked"),memberName=memberMode&&!error?member?.name||"":"";
- const memberId=memberName?String(midOf(member)):"";
- picked.hidden=!memberName;
- for(const [id,text] of [["kPickedName",memberName],["kPickedId",memberId]]){
-  if($(id).textContent!==text)$(id).textContent=text;
- }
- const review=$("kReview"),name=memberMode?memberName:$("kn").value.trim();
- review.hidden=!!error||!name;
- if(review.hidden){review.replaceChildren();return}
- const location=memberMode?(member.village||"গ্রাম উল্লেখ নেই"):$("ka2").value.trim();
- const amount=$("kam").value,year=collectionYear();
- review.innerHTML=`
-  <p class="collection-review-label">${memberMode?"নির্বাচিত সদস্য":"প্রদানকারী"}</p>
-  <p class="collection-review-name readable-name">${esc(name)}</p>
-  <p class="collection-review-meta" ${memberId||location?"":"hidden"}>${memberId?`<bdi>${esc(memberId)}</bdi>`:""}${location?`<span>${esc(location)}</span>`:""}</p>
-  <div class="collection-review-payment">
-   <span>${esc($("kp").value)}${year?" · "+receiptYearText(year)+" সাল":""}</span>
-   ${amount?`<strong class="collection-review-amount">${tk(amount)}</strong>`:""}
-  </div>`;
+ const review=$("kReview");
+ review.classList.toggle("exp",!!error);
+ if(error){review.textContent=error;return}
+ const payer=memberMode?(member?[midOf(member),member.name,member.village||"গ্রাম উল্লেখ নেই"].join(" · "):""):$("kn").value.trim();
+ const year=collectionYear();
+ review.textContent=payer?[payer,$("kp").value,year?bn(year)+" সাল":"",$("kam").value?tk($("kam").value):""].filter(Boolean).join(" · "):"";
 }
 function refreshCollectionMembers(){
  const input=$("kid");
@@ -3655,10 +3610,11 @@ function refreshCollectionMembers(){
 }
 function setCollectionType(){
  const memberMode=$("kt").value==="সদস্য";
- $("kMemberFields").hidden=!memberMode;
- $("kOutsideFields").hidden=memberMode;
- for(const input of $("kMemberFields").querySelectorAll("input,select"))input.disabled=!memberMode;
- for(const input of $("kOutsideFields").querySelectorAll("input"))input.disabled=memberMode;
+ for(const id of ["kvil","ksearch","kmem","kn","km","ka2"]){
+  const input=$(id),memberInput=["kvil","ksearch","kmem"].includes(id);
+  input.hidden=input.disabled=memberMode!==memberInput;
+  const label=input.closest("label");if(label)label.hidden=input.hidden;
+ }
  $("kam").value="";
  refreshCollectionMembers();
  drawSuggest();
@@ -3713,9 +3669,7 @@ function bindCollectionForm(){
  $("kmem").onchange=()=>{$("kid").value="";refreshCollectionAmount()};
  for(const id of ["kd","kp"])$(id).oninput=()=>refreshCollectionAmount();
  $("kyr").oninput=()=>refreshCollectionAmount(true);
- for(const id of ["kam","kn","ka2"])$(id).oninput=renderCollectionReview;
- $("kno").oninput=updateCollectionOptionalState;
- $("kIncome").onchange=updateCollectionOptionalState;
+ for(const id of ["kam","kn"])$(id).oninput=renderCollectionReview;
  setCollectionType();
 }
 function verifyReceiptMember(snapshot,selected){
@@ -3750,7 +3704,7 @@ $("kf").onsubmit=async e=>{
    if(purpose==="চাঁদা"){
     const year=memberDues(member,forYear).rows.find(row=>row.year===forYear);
     if(amount>(year?.balance||0)&&!confirm(
-     receiptYearText(forYear)+" সালের বাকি "+duesMoney(year?.balance||0)+"। এই জমার অতিরিক্ত অংশ একই বছরেই দেখানো হবে। রসিদ কাটবেন?"
+     bn(forYear)+" সালের বাকি "+duesMoney(year?.balance||0)+"। এই জমার অতিরিক্ত অংশ একই বছরেই দেখানো হবে। রসিদ কাটবেন?"
     ))return;
    }
    const duplicate=colls.some(c=>c.status!=="void"&&!c.provisional&&c.memberId===member.id&&c.purpose===purpose&&duesYear(c)===forYear&&poisha(c.amount)===amount&&c.date===date);
@@ -3759,9 +3713,7 @@ $("kf").onsubmit=async e=>{
   const receipt={...payer,purpose,forYear,amount:amount/100,date,collector:staff.name||"",collectorUid:staff.uid,note:$("kno").value.trim(),status:"active",provisional:staff.role!=="super",createdAt:Date.now(),incomeTransactionId:$("kIncome").value};
   await W(()=>saveCollectionReceipt(receipt,member,staff),{label:"রসিদ নম্বর তৈরি ও সংরক্ষণ হচ্ছে…",fail:"রসিদ কাটা হয়নি",ok:"রসিদ সংরক্ষিত"});
   toast("রসিদ নম্বর "+receipt.receipt+(receipt.provisional?" (অস্থায়ী)":""),"info");
-  e.target.reset();
-  $("kOptional").open=false;$("kMemberOptions").open=false;
-  $("kd").value=todayStr();setCollectionType();
+  e.target.reset();$("kd").value=todayStr();setCollectionType();
   await load();
  }catch(e){if(!e.shown&&!e.cancel)toast(errMsg(e),"err")}
  finally{release()}
@@ -3769,21 +3721,8 @@ $("kf").onsubmit=async e=>{
 function drawColl(){
  const ym=todayStr().slice(0,7),sup=me&&me.role=="super";
  const rows=allColl().filter(c=>String(c.date||"").slice(0,7)==ym).sort((a,b)=>String(b.receipt).localeCompare(String(a.receipt)));
- const visible=pageRows("kt2",rows,drawColl);
  $("kt2").innerHTML="<tr><th>রসিদ</th><th>তারিখ</th><th>নাম</th><th>ধরন</th><th>উদ্দেশ্য</th><th>বছর</th><th>টাকা</th><th>অবস্থা</th>"+(sup?"<th></th>":"")+"</tr>"+
-  (visible.map(c=>`<tr><td><button class="ed" data-rv="${esc(c.id)}" style="margin:0"><b>${esc(c.receipt)}</b></button></td><td>${esc(c.date)}</td><td>${esc(c.payerName)}${c.provisional?' <span class="mu">(অপেক্ষমাণ)</span>':""}</td><td>${esc(c.type)}</td><td>${esc(c.purpose)}</td><td>${esc(c.forYear)}</td><td>${tk(c.amount)}</td><td>${stateBadge(c)}</td>${sup?`<td>${c.status!="void"?`<button class="d" data-vd="${esc(c.id)}">বাতিল</button>`:""}</td>`:""}</tr>`).join("")||`<tr><td colspan="9" class="mu">এই মাসে কোনো কালেকশন নেই</td></tr>`);
- renderMobileRecords("kt2",visible,(receipt,index,expanded)=>`
-  <article class="mobile-record mobile-ledger" data-row-id="${esc(receipt.id)}">
-   <div class="mobile-ledger-line">
-    <button type="button" class="ed mobile-receipt-number" data-rv="${esc(receipt.id)}"
-     aria-label="${esc("রসিদ দেখুন "+receipt.receipt)}">${esc(receipt.receipt)}</button>
-    ${stateBadge(receipt)}
-   </div>
-   <h3 class="readable-name">${esc(receipt.payerName)}</h3>
-   <div class="mobile-ledger-line"><span class="mu">টাকার পরিমাণ</span><strong class="mobile-amount">${tk(receipt.amount)}</strong></div>
-   ${mobileRecordDetails("রসিদ "+receipt.receipt,[["তারিখ",receipt.date],["ধরন",receipt.type],["উদ্দেশ্য",receipt.purpose],["বছর",receipt.forYear?receiptYearText(receipt.forYear):""]],
-    expanded.has(receipt.id),sup&&receipt.status!=="void"?`<button type="button" class="d" data-vd="${esc(receipt.id)}">রসিদ বাতিল করুন</button>`:"")}
-  </article>`,"এই মাসে কোনো কালেকশন নেই");
+  (pageRows("kt2",rows,drawColl).map(c=>`<tr><td><button class="ed" data-rv="${esc(c.id)}" style="margin:0"><b>${esc(c.receipt)}</b></button></td><td>${esc(c.date)}</td><td>${esc(c.payerName)}${c.provisional?' <span class="mu">(অপেক্ষমাণ)</span>':""}</td><td>${esc(c.type)}</td><td>${esc(c.purpose)}</td><td>${esc(c.forYear)}</td><td>${tk(c.amount)}</td><td>${stateBadge(c)}</td>${sup?`<td>${c.status!="void"?`<button class="d" data-vd="${esc(c.id)}">বাতিল</button>`:""}</td>`:""}</tr>`).join("")||`<tr><td colspan="9" class="mu">এই মাসে কোনো কালেকশন নেই</td></tr>`);
  document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>voidColl(b.dataset.vd));
  if(openReceiptId){
   const receipt=allColl().find(row=>row.id===openReceiptId);
@@ -4179,18 +4118,11 @@ function dueList(year){
 const selectedDueYear=()=>feeYear($("dy").value)||currentFeeYear();
 const dueColumns=["আইডি","নাম","মোবাইল","ধার্য","জমা","বাকি","অতিরিক্ত জমা"];
 function drawDue(){
- const visible=pageRows("dut",dueList(selectedDueYear()),drawDue);
+ const rows=dueList(selectedDueYear());
  const header="<tr>"+dueColumns.map(label=>`<th>${label}</th>`).join("")+"</tr>";
- $("dut").innerHTML=header+(visible.map(({member,due,paid,balance,credit})=>
+ $("dut").innerHTML=header+(pageRows("dut",rows,drawDue).map(({member,due,paid,balance,credit})=>
   `<tr><td>${esc(midOf(member))}</td><td>${esc(member.name)}</td><td>${esc(member.mobile)}</td><td>${duesMoney(due)}</td><td>${duesMoney(paid)}</td><td class="exp"><b>${duesMoney(balance)}</b></td><td>${duesMoney(credit)}</td></tr>`
  ).join("")||'<tr><td colspan="7" class="mu">বাকি নেই</td></tr>');
- renderMobileRecords("dut",visible,({member,due,paid,balance,credit},index,expanded)=>`
-  <article class="mobile-record mobile-ledger" data-row-id="${esc(member.id)}">
-   <h3 class="readable-name">${esc(member.name)}</h3>
-   <div class="mobile-ledger-line"><span class="mu">আইডি <bdi>${esc(midOf(member))}</bdi></span><span class="bdg bdg-due">বাকি <b>${duesMoney(balance)}</b></span></div>
-   ${mobileRecordDetails(member.name,[["ধার্য",duesMoney(due)],["জমা",duesMoney(paid)],
-    ["অতিরিক্ত জমা",duesMoney(credit)],["মোবাইল",member.mobile]],expanded.has(member.id))}
-  </article>`,"বাকি নেই");
 }
 $("dy").oninput=()=>{pst.dut=1;drawDue()};
 $("duc").onclick=()=>{
@@ -4232,7 +4164,7 @@ function renderReceipt(c){
    <tr><th style="text-align:left">নাম</th><td>${esc(c.payerName)}${c.memberMid||m?` (সদস্য ${esc(c.memberMid||midOf(m))})`:""}</td></tr>
    <tr><th style="text-align:left">গ্রাম / অংশ</th><td>${esc(address)||"—"}</td></tr>
    <tr><th style="text-align:left">মোবাইল</th><td>${esc(c.mobile)||"—"}</td></tr>
-   <tr><th style="text-align:left">উদ্দেশ্য</th><td>${esc(c.purpose)}${c.purpose=="চাঁদা"?` (${receiptYearText(c.forYear)} সালের)`:""}</td></tr>
+   <tr><th style="text-align:left">উদ্দেশ্য</th><td>${esc(c.purpose)}${c.purpose=="চাঁদা"?` (${bn(c.forYear)} সালের)`:""}</td></tr>
    <tr><th style="text-align:left">টাকা</th><td><b>${tk(c.amount)}</b></td></tr>
    <tr><th style="text-align:left">সংগ্রাহক</th><td>${esc(c.collector)}</td></tr>
    ${c.note?`<tr><th style="text-align:left">নোট</th><td>${esc(c.note)}</td></tr>`:""}
@@ -4656,40 +4588,8 @@ document.addEventListener("click",e=>{
  const button=e.target.closest("[data-record-edit]");
  if(button&&admin)openEdit(button.dataset.recordEdit,button.dataset.editId);
 });
-function personPhoto(row){
- return listPhoto(row.photo,row.name)||'<span class="photo-placeholder" role="img" aria-label="ছবি নেই">—</span>';
-}
 function personPhotoCell(row){
- return `<td class="person-photo-column">${personPhoto(row)}</td>`;
-}
-function renderMobileRecords(tableId,rows,showRow,empty){
- const list=$(tableId+"Mobile");
- const expanded=new Set([...list.querySelectorAll(".mobile-record details[open]")]
-  .map(details=>details.closest("[data-row-id]").dataset.rowId));
- list.innerHTML=rows.map((row,index)=>showRow(row,index,expanded)).join("")||`<p class="mu mobile-record-empty">${esc(empty)}</p>`;
-}
-function mobileRecordDetails(name,fields,open,action=""){
- const facts=fields.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value==null||value===""?"—":value)}</dd></div>`).join("");
- return `<details class="mobile-record-details" ${open?"open":""}>
-  <summary aria-label="${esc(name+" — বিস্তারিত")}">বিস্তারিত</summary>
-  <dl>${facts}</dl>${action?`<div class="mobile-record-actions">${action}</div>`:""}
- </details>`;
-}
-function mobilePersonRecord(col,row,caption,fields,expanded,action=""){
- const inactive=col==="members"&&row.active===false;
- return `<article class="mobile-record" data-row-id="${esc(row.id)}">
-  <div class="mobile-person-heading">
-   ${personPhoto(row)}
-   <div class="mobile-record-identity">
-    <h3 class="readable-name">${esc(row.name)}</h3>
-    <div class="mobile-person-meta">
-     <span class="mobile-person-caption">${esc(caption)}${inactive?' <span class="mobile-inactive">নিষ্ক্রিয়</span>':""}</span>
-     ${inactive?"":recordEditSign(col,row)}
-    </div>
-   </div>
-  </div>
-  ${mobileRecordDetails(row.name,fields,expanded.has(row.id),action)}
- </article>`;
+ return `<td class="person-photo-column">${listPhoto(row.photo,row.name)||'<span class="photo-placeholder" role="img" aria-label="ছবি নেই">—</span>'}</td>`;
 }
 function personNameCell(col,row){
  const inactive=col==="members"&&row.active===false;
@@ -4700,13 +4600,8 @@ function drawDonors(){
  const land=d.filter(x=>x.kind=="জমি").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
  const money=d.filter(x=>x.kind=="টাকা").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
  $("dcount").textContent=`(${bn(d.length)} জন · নথিভুক্ত জমি ${bn(land)} শতক · অর্থ ${tk(money)})`;
- const visible=pageRows("dpub",d,drawDonors);
  $("dpub").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">ক্রমিক</th><th class="person-name">নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>'+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
-  (visible.map((x,i)=>`<tr>${personPhotoCell(x)}<td class="person-sequence">${bn((pst.dpub-1)*PSZ+i+1)}</td>${personNameCell("donors",x)}<td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join("")||`<tr><td colspan="${admin?8:7}" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>`);
- renderMobileRecords("dpub",visible,(row,index,expanded)=>mobilePersonRecord("donors",row,
-  "ক্রমিক "+bn((pst.dpub-1)*PSZ+index+1),
-  [["পিতা/স্বামী",row.father],["ঠিকানা",row.address],...(admin?[["মোবাইল",row.mobile]]:[]),["দানের ধরন",row.kind],["পরিমাণ",amt(row)]],
-  expanded,recordDeleteSign("donors",row)),"এখনো কোনো দাতা যোগ করা হয়নি।");
+  (pageRows("dpub",d,drawDonors).map((x,i)=>`<tr>${personPhotoCell(x)}<td class="person-sequence">${bn((pst.dpub-1)*PSZ+i+1)}</td>${personNameCell("donors",x)}<td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join("")||`<tr><td colspan="${admin?8:7}" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>`);
  drawDonorHistory();
 }
 function drawDonorHistory(){
@@ -5198,24 +5093,13 @@ async function reactivateFromList(id){
  }catch(e){if(!e.shown&&!e.cancel)toast(errMsg(e),"err")}
 }
 
-function memberListAction(member){
- if(me?.role!=="super")return "";
- return member.active===false
-  ?`<button type="button" class="ed" data-reactivate="${esc(member.id)}">সক্রিয় করুন</button>`
-  :`<button type="button" class="d" data-m="${esc(member.id)}">নিষ্ক্রিয় করুন</button>`;
-}
 function drawMem(){
  fillMemReportVillages();
  const q=$("mq").value.trim().toLowerCase();
  const r=q?matchMembers(members,q,m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
  $("mc").textContent=`(${bn(r.length)} জন)`;
- const visible=pageRows("mtb",r,drawMem);
  $("mtb").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">আইডি</th><th class="person-name">নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>রক্তের গ্রুপ</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>'+
-  visible.map(m=>`<tr class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${m.bloodGroup?`<span class="bg-red">${esc(m.bloodGroup)}</span>`:"—"}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${memberListAction(m)}</td></tr>`).join("");
- renderMobileRecords("mtb",visible,(row,index,expanded)=>mobilePersonRecord("members",row,"আইডি "+midOf(row),
-  [["পিতার নাম",row.father],["গ্রাম/মহল্লা",row.village],["মোবাইল",row.mobile],["এনআইডি",row.nid],
-   ["রক্তের গ্রুপ",row.bloodGroup],["সদস্য হওয়ার তারিখ",row.joinDate],["চাঁদা",row.amount==null?"—":tk(row.amount)]],
-  expanded,memberListAction(row)),"কোনো সদস্য পাওয়া যায়নি।");
+  pageRows("mtb",r,drawMem).map(m=>`<tr class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${m.bloodGroup?`<span class="bg-red">${esc(m.bloodGroup)}</span>`:"—"}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
  document.querySelectorAll("[data-reactivate]").forEach(b=>b.onclick=()=>reactivateFromList(b.dataset.reactivate));
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{const m=members.find(x=>x.id===b.dataset.m);if(!m||m.active===false)return;
    if(colls.some(c=>c.memberId===m.id&&c.status!=="void")){if(!confirm("এই সদস্যের কালেকশন/রসিদের ইতিহাস আছে। স্থায়ীভাবে মুছে না ফেলে নিষ্ক্রিয় করা হবে, ইতিহাস অক্ষত থাকবে। চালিয়ে যাবেন?"))return}
@@ -5441,12 +5325,10 @@ function focusRow(c,id){
  const data=pagedTables.get(table),index=data?.rows.findIndex(row=>row.id===id)??-1;
  if(index>=0){pst[table]=Math.floor(index/PSZ)+1;data.redraw()}
  const key=KEY[c]||({plots:"plot-edit",notices:"notice-edit"})[c];
- const mobileList=$(table+"Mobile");
- const shownList=mobileList?.getClientRects().length?mobileList:$(table);
- const b=iconRow?[...shownList.querySelectorAll("[data-record-edit]")].find(el=>el.dataset.editId===id):
+ const b=iconRow?[...$(table).querySelectorAll("[data-record-edit]")].find(el=>el.dataset.editId===id):
   key&&[...document.querySelectorAll(`[data-${key}]`)].find(el=>el.getAttribute("data-"+key)===id);
  if(!b)return;
- const row=b.closest("tr,.committee-card,.mobile-record"),t=row.closest("table");
+ const row=b.closest("tr,.committee-card"),t=row.closest("table");
  if(t&&!pagedTables.has(t.id)){pst[t.id]=Math.floor(([...t.rows].slice(1).indexOf(row))/PSZ)+1;paginateTable(t)}
  document.querySelectorAll(".hl").forEach(x=>x.classList.remove("hl"));
  row.classList.add("hl");row.scrollIntoView({behavior:"smooth",block:"center"})
