@@ -369,7 +369,7 @@ dialog::backdrop{background:#0009}
  <label class="fl" for="mcsv"><span>সদস্যের CSV ফাইল</span><input id="mcsv" type="file" accept=".csv" style="margin-top:8px"></label><p class="mu">রিপোর্টের সদস্য তালিকায় NID পূরণ করে এই ফর্মে দিন। সদস্যের আইডি থাকলে শুধু NID ও রক্তের গ্রুপ আপডেট হবে (ফাঁকা ঘর বদলাবে না)। নতুন সদস্যের আইডি ঘর ফাঁকা রাখুন।</p><pre id="memberCsvResult" role="status" style="white-space:pre-wrap"></pre>
  <p class="mu">কলামের ক্রম: সদস্যের নাম, পিতার নাম, গ্রাম/মহল্লা কোড, মোবাইল, এনআইডি, সদস্য হওয়ার তারিখ, চাঁদার পরিমাণ, রক্তের গ্রুপ (A+, A-, B+, B-, AB+, AB-, O+, O-)। রক্তের গ্রুপ ফাঁকা রাখলে ফাঁকাই থাকবে। গ্রাম/মহল্লা কোড সেটআপের কোডের সঙ্গে মিলতে হবে (কলামের নাম: গ্রাম/মহল্লা কোড, যেমন PV)। তারিখ ও চাঁদা ফাঁকা রাখলে ফাঁকাই থাকবে। প্রথম সারিতে শিরোনাম থাকলে বাদ যাবে।</p></div>
  <div class="card"><h2>সদস্য তালিকা <span id="mc" class="mu"></span></h2>
- <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
+ <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="নাম, আইডি, মোবাইল বা NID…"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
 </section>
 
 <section class="pg" id="coll"><div class="card"><h2>নতুন কালেকশন</h2>
@@ -393,7 +393,7 @@ dialog::backdrop{background:#0009}
  <div class="card"><h2>এই মাসের কালেকশন</h2><div class="wrap"><table id="kt2"></table></div></div><div class="card" id="rcard" style="display:none"></div></section>
 
 <section class="pg" id="hist"><div class="card"><h2>হিস্ট্রি খুঁজুন</h2>
- <label class="fl" for="hq"><span>হিস্ট্রি খুঁজুন</span><input id="hq" placeholder="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন"></label>
+ <label class="fl" for="hq"><span>হিস্ট্রি খুঁজুন</span><input id="hq" placeholder="নাম, আইডি, মোবাইল বা রসিদ নম্বর…"></label>
  <label class="un" style="margin-top:8px">যে বছর পর্যন্ত চাঁদার হিসাব<input id="hy" type="number" min="1000" max="9999"></label>
  <p class="mu" id="hqc"></p>
  <div class="wrap"><table id="hqt"></table></div></div>
@@ -3479,7 +3479,10 @@ function romanSkeleton(text){
   .replace(/[wv]/g,"b").replace(/z/g,"j").replace(/[qxc]/g,"k").replace(/[^a-z]/g,"").replace(/[aeiouyh]/g,"");
  return t.replace(/(.)\1+/g,"$1");
 }
-const latinWords=q=>{const w=String(q??"").trim().split(/\s+/).filter(Boolean);return w.length&&w.every(x=>/^[A-Za-z]{2,}$/.test(x))?w:null};
+function latinWords(query){
+ const words=String(query??"").trim().split(/\s+/).filter(Boolean).map(word=>word.replace(/[.,]+$/,""));
+ return words.length&&words.every(word=>/^[A-Za-z]{2,}$/.test(word))?words:null;
+}
 function editDistanceAtMostOne(a,b){
  if(Math.abs(a.length-b.length)>1)return false;
  let i=0,j=0,diff=0;
@@ -3535,26 +3538,44 @@ function fuzzyTier(query,fields){
  }
  return tier;
 }
-/* সরাসরি মিলে যাওয়া সদস্য আগে; তার পর ইংরেজি উচ্চারণে সবচেয়ে ভালো মিলগুলো (কম ভালো মিল বাদ) */
-function matchMembers(list,query,direct){
+function collectionSearchFields(member){
+ return {partial:[midOf(member),member.serial,member.name,member.father,member.mobile]};
+}
+function memberSearchFields(member){
+ const {partial}=collectionSearchFields(member);
+ const mobile=fixMobile(member.mobile);
+ const international=mobile&&validBangladeshMobile(mobile)?"+88"+mobile:"";
+ const joinDate=fixDate(member.joinDate);
+ const dayFirst=validDateOnly(joinDate)?joinDate.split("-").reverse().join("/"):"";
+ return {
+  partial:[...partial,member.village,member.villageCode,mobile,international,
+   member.nid,eng(member.nid).replace(/[ -]/g,""),member.joinDate,joinDate,dayFirst,
+   member.amount,member.amount==null?"":tk(member.amount),member.active===false?"নিষ্ক্রিয়":"সক্রিয়"],
+  exact:[member.bloodGroup]
+ };
+}
+/* সরাসরি মিলে যাওয়া শব্দের পরে বাকি ইংরেজি শব্দগুলো নাম, পিতা ও গ্রামের উচ্চারণে মেলানো হয়। */
+function matchMembers(list,query,fields=collectionSearchFields){
+ const words=searchText(query).split(/\s+/).filter(Boolean);
+ if(!words.length)return list;
  const hits=[],fuzzy=[];
  for(const m of list){
-  if(direct(m)){hits.push(m);continue}
-  const tier=fuzzyTier(query,[m.name,m.father,m.village]);
-  if(tier)fuzzy.push({m,tier,own:fuzzyTier(query,[m.name])>=tier?1:0});
+  const {partial,exact=[]}=fields(m);
+  const text=partial.map(searchText),whole=exact.map(searchText);
+  const unmatched=words.filter(word=>!whole.includes(word)&&!text.some(field=>field.includes(word)));
+  if(!unmatched.length){hits.push(m);continue}
+  const romanQuery=unmatched.join(" ");
+  const tier=fuzzyTier(romanQuery,[m.name,m.father,m.village]);
+  if(tier)fuzzy.push({m,tier,own:fuzzyTier(romanQuery,[m.name])>=tier?1:0});
  }
  const best=fuzzy.reduce((a,x)=>Math.max(a,x.tier),0);
  return hits.concat(fuzzy.filter(x=>x.tier===best).sort((a,b)=>b.own-a.own).map(x=>x.m));
 }
 function fillKmem(id=$("kmem").value){
- const village=$("kvil").value;
- const words=searchText($("ksearch").value).split(/\s+/).filter(Boolean);
+ const village=$("kvil").value,query=searchText($("ksearch").value);
  const base=members.filter(m=>m.active!==false&&matchesVillageCode(m,village));
- const list=words.length?matchMembers(base,$("ksearch").value,m=>{
-  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
-  return words.every(word=>hay.includes(word));
- }):base;
- $("kmem").replaceChildren(new Option(words.length&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
+ const list=matchMembers(base,query);
+ $("kmem").replaceChildren(new Option(query&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
   String(midOf(m))+" · "+m.name+(m.father?" (পিতা: "+m.father+")":"")+(m.village?" · "+m.village:""),m.id
  )));
  $("kmem").value=list.some(m=>m.id===id)?id:"";
@@ -3623,15 +3644,11 @@ function memberChoice(m){
  return {main:String(midOf(m))+" · "+m.name,sub:[m.father?"পিতা: "+m.father:"",m.village||"",m.mobile||""].filter(Boolean).join(" · ")};
 }
 function drawSuggest(){
- const box=$("ksuggest");
- const words=searchText($("ksearch").value).split(/\s+/).filter(Boolean);
+ const box=$("ksuggest"),query=searchText($("ksearch").value);
  const picked=chosenMember();
- if($("kt").value!=="সদস্য"||!words.length||(picked&&searchText($("ksearch").value)===searchText(picked.name))){box.hidden=true;box.replaceChildren();return}
+ if($("kt").value!=="সদস্য"||!query||(picked&&query===searchText(picked.name))){box.hidden=true;box.replaceChildren();return}
  const village=$("kvil").value;
- const list=matchMembers(members.filter(m=>m.active!==false&&matchesVillageCode(m,village)),$("ksearch").value,m=>{
-  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
-  return words.every(word=>hay.includes(word));
- });
+ const list=matchMembers(members.filter(m=>m.active!==false&&matchesVillageCode(m,village)),query);
  box.replaceChildren();
  if(!list.length){const none=document.createElement("div");none.className="none mu";none.textContent="কোনো সদস্য পাওয়া যায়নি";box.append(none);box.hidden=false;return}
  for(const m of list.slice(0,10)){
@@ -4072,11 +4089,11 @@ function resetAutoHistory(force=false){
  if(!autoHistoryKey&&!force)return;
  autoHistoryKey="";selectedHistoryKey="";viewedMember=null;$("hdet").replaceChildren();$("hdet").style.display="none";
 }
-function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLowerCase();
+function histSearch(){const q=searchText($("hq").value);
  if(q!==historyQuery){historyQuery=q;resetAutoHistory(true)}
- if(!qe){resetAutoHistory();pageRows("hqt",[],histSearch);$("hqt").innerHTML="";$("hqc").textContent="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন";return}
- const hit=(...v)=>v.some(x=>String(x??"").toLowerCase().includes(qe));
- const mem=matchMembers(members,q,m=>hit(m.mid,m.name,m.serial,m.mobile,m.village));
+ if(!q){resetAutoHistory();pageRows("hqt",[],histSearch);$("hqt").innerHTML="";$("hqc").textContent="বাংলা বা ইংরেজিতে নাম লিখুন, অথবা সদস্য আইডি, মোবাইল, NID বা রসিদ নম্বর দিন";return}
+ const hit=(...values)=>values.some(value=>searchText(value).includes(q));
+ const mem=matchMembers(members,q,memberSearchFields);
  const outs=[],seen=new Set();
  const addOut=(n,mo)=>{const k=n+"|"+(mo||"");if(seen.has(k))return;seen.add(k);outs.push({name:n,mobile:mo||""})};
  colls.filter(c=>!c.memberId&&hit(c.payerName,c.mobile)).forEach(c=>addOut(c.payerName,c.mobile));
@@ -4092,7 +4109,8 @@ function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLow
  document.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>{const o=window.__outs[b.dataset.ho];outHist(o.name,o.mobile)});
  document.querySelectorAll("#hqt tr[data-hrow]").forEach(row=>row.onclick=e=>{if(!e.target.closest("button"))row.querySelector("button")?.click()});
  // একজনই মিললে, বা আইডি হুবহু মিললে, হিস্ট্রি নিজে থেকেই খুলবে
- const exact=mem.filter(m=>normalizeMemberId(m.mid)===normalizeMemberId(qe)||(m.serial!=null&&normalizeMemberId(m.serial)===normalizeMemberId(qe)));
+ const memberId=normalizeMemberId(q);
+ const exact=mem.filter(m=>[m.mid,m.serial].some(id=>normalizeMemberId(id)===memberId));
  const only=exact.length===1?{member:exact[0]}:items.length===1?items[0]:null;
  if(!only){
   const stillVisible=items.some(item=>item.member?"m:"+item.member.id===selectedHistoryKey:
@@ -5104,8 +5122,7 @@ async function reactivateFromList(id){
 
 function drawMem(){
  fillMemReportVillages();
- const q=$("mq").value.trim().toLowerCase();
- const r=q?matchMembers(members,q,m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
+ const r=matchMembers(members,$("mq").value,memberSearchFields);
  $("mc").textContent=`(${bn(r.length)} জন)`;
  $("mtb").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">আইডি</th><th class="person-name">নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>রক্তের গ্রুপ</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>'+
   pageRows("mtb",r,drawMem).map(m=>`<tr class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${m.bloodGroup?`<span class="bg-red">${esc(m.bloodGroup)}</span>`:"—"}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
