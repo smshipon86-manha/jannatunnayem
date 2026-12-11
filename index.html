@@ -4555,7 +4555,16 @@ $("noticeForm").onsubmit=async e=>{e.preventDefault();
 };
 
 /* ===== কমিটি ও দাতা ===== */
-const dSorted=()=>[...donors].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+function dSorted(){
+ const kinds=["জমি","টাকা"];
+ const ranked=donors.map(donor=>{
+  const group=kinds.indexOf(String(donor.kind??"").trim());
+  const amount=parseFloat(eng(donor.value).replace(/,/g,""));
+  return {donor,group:group<0?kinds.length:group,amount:group>=0&&Number.isFinite(amount)&&amount>0?amount:0};
+ });
+ ranked.sort((a,b)=>a.group-b.group||b.amount-a.amount||(a.donor.createdAt||0)-(b.donor.createdAt||0));
+ return ranked.map(({donor})=>donor);
+}
 function listPhoto(value,name="",avatar=false){
  const src=safeSrc(value);
  if(!src)return "";
