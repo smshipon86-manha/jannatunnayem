@@ -153,7 +153,7 @@ dialog::backdrop{background:#0009}
  body.printing-cards #cardPrint,body.printing-cards #cardPrint *{visibility:visible}
  body.printing-cards{background:#fff!important}
 }
-.dcard{page:card;box-sizing:border-box;color:#000;background:#fff;font-size:11pt;line-height:1.35;border:2px solid #000;outline:1px solid #000;outline-offset:-5px;padding:7mm 7mm 5mm;height:192mm;break-after:page;page-break-after:always;overflow:hidden}
+.dcard{page:card;box-sizing:border-box;color:#000;background:#fff;font-size:11pt;line-height:1.35;border:2px solid #000;outline:1px solid #000;outline-offset:-5px;padding:7mm 7mm 5mm;min-height:190mm;break-after:page;page-break-after:always}
 .dcard:last-child{break-after:auto;page-break-after:auto}
 .dc-bism{text-align:center;font-size:11pt;font-weight:700}
 .dc-head{display:flex;align-items:center;justify-content:center;gap:8px;margin:3px 0}
@@ -163,20 +163,41 @@ dialog::backdrop{background:#0009}
 .dc-title{width:max-content;margin:4px auto 6px;padding:2px 18px;border:2px solid #000;border-radius:6px;font-size:14pt;font-weight:800}
 .dc-info{display:flex;gap:8px;align-items:flex-start}
 .dc-fields{flex:1;min-width:0}
-.dc-line{display:flex;gap:4px;align-items:baseline;margin:0 0 2.2mm}
+.dc-line{display:flex;gap:4px;align-items:baseline;margin:0 0 1.35mm}
 .dc-line>span{white-space:nowrap}
 .dc-line>b{flex:1;min-width:0;border-bottom:1px dotted #000;min-height:1.1em;font-weight:700;word-break:break-word}
 .dc-qr{width:27mm;text-align:center;font-size:7pt}
 .dc-qr svg{width:27mm;height:27mm;display:block}
 .dc-table{width:100%;border-collapse:collapse;margin-top:3mm;table-layout:fixed}
-.dc-table th,.dc-table td{border:1px solid #000;padding:0 2px;text-align:center;font-size:10pt}
+.dc-table th,.dc-table td{border:1px solid #000;padding:0 2px;text-align:center;font-size:10pt;white-space:normal;overflow-wrap:anywhere}
 .dc-table th{height:8mm;font-weight:700}
-.dc-table td{height:9.2mm}
+.dc-table td{height:8mm}
+.dc-table tr{break-inside:avoid}
+.dc-kind{display:block;font-size:7.5pt;line-height:1.05}
 .dc-table th:nth-child(1),.dc-table td:nth-child(1){width:16%}
 .dc-table th:nth-child(2),.dc-table td:nth-child(2){width:22%}
 .dc-table th:nth-child(3),.dc-table td:nth-child(3){width:20%}
 .dc-table th:nth-child(4),.dc-table td:nth-child(4){width:17%}
 .dc-foot{margin-top:2mm;font-size:8pt;text-align:center}
+.collection-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.55rem;margin-bottom:.8rem}
+.collection-heading h2{margin:0}
+#qrCollect,.qr-secondary{color:var(--pr);background:var(--card);border:1px solid var(--bd);border-radius:.68rem;font:inherit;font-weight:600;padding:.5rem .75rem;min-height:2.75rem;cursor:pointer}
+#qrCollect:hover,.qr-secondary:hover{background:var(--soft,var(--bg))}
+#qrScan{max-height:calc(100dvh - 1.5rem);overflow:auto}
+.qr-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}
+.qr-heading h2{margin:0}
+.qr-heading .ed{padding:.5rem;min-height:2.75rem}
+.qr-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#qrScanVideo{display:block;width:100%;max-height:min(290px,40dvh);object-fit:contain;background:#13241b;border-radius:.68rem;margin:.6rem 0}
+#qrScanStatus{margin:.5rem 0 .75rem}
+.qr-link-row{display:flex;align-items:end;gap:.5rem;margin-top:.85rem}
+.qr-link-row label{flex:1;min-width:0}
+.qr-link-row button{flex:none}
+[data-k="cardscan"] .tab-icon::before{inset:.08rem;background:
+ linear-gradient(currentColor,currentColor) 0 0/.33rem .33rem no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 0/.33rem .33rem no-repeat,
+ linear-gradient(currentColor,currentColor) 0 100%/.33rem .33rem no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 100%/.24rem .24rem no-repeat}
 </style>
 <link rel="stylesheet" href="./assets/mobile-ui.css?v=24">
 </head>
@@ -404,7 +425,7 @@ dialog::backdrop{background:#0009}
  <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
 </section>
 
-<section class="pg" id="coll"><div class="card"><h2>নতুন কালেকশন</h2>
+<section class="pg" id="coll"><div class="card"><div class="collection-heading"><h2>নতুন কালেকশন</h2><button id="qrCollect" type="button" aria-haspopup="dialog">QR কালেকশন</button></div>
  <form id="kf">
   <label class="fl" for="kt"><span>প্রদানকারীর ধরন</span><select id="kt"><option>সদস্য</option><option>বাইরের ব্যক্তি</option></select></label>
   <label class="fl" for="kvil"><span>গ্রাম বা মহল্লা</span><select id="kvil" aria-label="গ্রাম বা মহল্লা"></select></label>
@@ -462,6 +483,14 @@ dialog::backdrop{background:#0009}
 
 </main>
 <dialog id="lb" aria-labelledby="graveTitle"><div id="lbc"></div></dialog>
+<dialog id="qrScan" aria-labelledby="qrScanTitle">
+ <div class="qr-heading"><h2 id="qrScanTitle">কার্ড স্ক্যান</h2><button id="qrClose" class="ed" type="button">বন্ধ করুন</button></div>
+ <p id="qrScanStatus" class="mu" role="status"></p>
+ <video id="qrScanVideo" playsinline muted hidden></video>
+ <div class="qr-actions"><button id="qrStartCamera" class="b" type="button">ক্যামেরা চালু করুন</button><button id="qrChoosePhoto" class="qr-secondary" type="button">QR ছবি বাছুন</button></div>
+ <input id="qrScanFile" type="file" accept="image/*" hidden aria-label="কার্ডের QR ছবি">
+ <div class="qr-link-row"><label class="fl" for="qrScanLink">কার্ডের লিংক<input id="qrScanLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="QR লিংক পেস্ট করুন"></label><button id="qrOpenLink" class="qr-secondary" type="button">লিংক খুলুন</button></div>
+</dialog>
 <script>
 (()=>{
  const status=document.getElementById("initialStatus");
@@ -483,6 +512,7 @@ import {onSnapshot,initializeFirestore,memoryLocalCache,persistentLocalCache,per
 
 import {firebaseConfig} from "./firebase-config.js";
 import {cardTokenPattern,hashCardToken} from "./card-balance.js";
+import {createQrScanner} from "./qr-scanner.js";
 const app=initializeApp(firebaseConfig,"cemetery-admin");
 const auth=initializeAuth(app,{persistence:[browserSessionPersistence,browserLocalPersistence]});
 const memoryStore=application=>initializeFirestore(application,{localCache:memoryLocalCache()});
@@ -924,6 +954,7 @@ const Auth={
 
 function clearPrivateUi(){
  restoreLogin();release();
+ if($("qrScan").open)$("qrScan").close();
  for(const form of document.querySelectorAll("main form:not(#lf), #modform"))form.reset();
  for(const input of document.querySelectorAll("main input[type=file]"))input.value="";
  for(const id of ["mq","hq","kid","ksearch","kam","pw","lem"])$(id).value="";
@@ -1025,7 +1056,7 @@ const bn=n=>Number(n||0).toLocaleString("bn-BD");
 let graves=[],trans=[],members=[],committee=[],donors=[],notices=[],colls=[],villages=[],plots=[],cfg={},cfgExists=false,admin=false;
 const settingsEdits=new Map();
 const settingsFields={sn:"name",st:"total",ss:"reserved",so:"opening",sfont:"font"};
-const pub=[["search","খুঁজুন"],["dash","ড্যাশবোর্ড"],["com","কমিটি"],["don","দাতা"],["login","অ্যাডমিন লগইন"]];
+const pub=[["search","খুঁজুন"],["dash","ড্যাশবোর্ড"],["com","কমিটি"],["don","দাতা"],["cardscan","কার্ড স্ক্যান"],["login","অ্যাডমিন লগইন"]];
 const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 function nav(){
@@ -1033,9 +1064,14 @@ function nav(){
  $("nav").innerHTML=list.filter(([key])=>key!=="login").map(([key,label])=>{
   const icon=admin?"":'<span class="tab-icon" aria-hidden="true"></span>';
   const text=key==="pend"&&pendCount?label+" ("+bn(pendCount)+")":label;
-  return `<button type="button" data-k="${key}">${icon}<span>${text}</span></button>`;
+  return `<button type="button" data-k="${key}"${key==="cardscan"?' aria-haspopup="dialog"':""}>${icon}<span>${text}</span></button>`;
  }).join("");
- $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>b.dataset.k==="out"?Auth.logout():show(b.dataset.k));
+ $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const key=b.dataset.k;
+  if(key==="out")return Auth.logout();
+  if(key==="cardscan")return openPublicCardScanner();
+  show(key);
+ });
  $("guestLogin").onclick=()=>show("login");
  highlightSection(document.querySelector("main > .pg.on")?.id);
 }
@@ -1068,6 +1104,7 @@ function show(k,remember=true){if(!$(k)?.classList.contains("pg")||!admin&&!pub.
  if(remember&&menuTrail.at(-1)!==k)menuTrail.push(k);
  openSide(false);if(k=="login")restoreLogin();
  const changed=!$(k)?.classList.contains("on");
+ if(changed&&$("qrScan").open)$("qrScan").close();
  if(k==="setb"&&me?.role==="super")void showPrivacyStatus().catch(()=>{});
  document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==k));
  $("committeePrivacyMessage").hidden=admin||k!=="com"||!lastPublicView?.committeePending;
@@ -3692,6 +3729,12 @@ function setCollectionType(){
 function memberChoice(m){
  return {main:String(midOf(m))+" · "+m.name,sub:[m.father?"পিতা: "+m.father:"",m.village||"",m.mobile||""].filter(Boolean).join(" · ")};
 }
+function selectCollectionMember(member){
+ $("kid").value="";$("ksearch").value=member.name;
+ fillKmem(member.id);
+ $("ksuggest").hidden=true;$("ksuggest").replaceChildren();
+ refreshCollectionAmount();
+}
 function drawSuggest(){
  const box=$("ksuggest");
  const words=searchText($("ksearch").value).split(/\s+/).filter(Boolean);
@@ -3709,18 +3752,80 @@ function drawSuggest(){
   button.type="button";button.setAttribute("role","option");
   button.append(document.createTextNode(c.main));
   if(c.sub){const small=document.createElement("small");small.textContent=c.sub;button.append(small)}
-  button.onclick=()=>{
-   $("kid").value="";$("ksearch").value=m.name;
-   fillKmem(m.id);$("kmem").value=m.id;
-   box.hidden=true;box.replaceChildren();
-   refreshCollectionAmount();
-  };
+  button.onclick=()=>selectCollectionMember(m);
   box.append(button);
  }
  if(list.length>10){const more=document.createElement("div");more.className="none mu";more.textContent="আরও "+bn(list.length-10)+"জন আছে। আরও লিখে খুঁজুন";box.append(more)}
  box.hidden=false;
 }
 document.addEventListener("click",e=>{if(!e.target.closest("#ksearch,#ksuggest")){const box=$("ksuggest");if(box)box.hidden=true}});
+
+const openQrScanner=createQrScanner($("qrScan"));
+function parseCardQr(value){
+ let url;
+ try{url=new URL(value)}catch{throw new Error("কবরস্থানের কার্ডের পূর্ণ QR লিংক ব্যবহার করুন।")}
+ const home=new URL("./",location.href),index=new URL("./index.html",home),card=new URL("./card.html",home);
+ if(url.origin===home.origin&&!url.username&&!url.password){
+  if(url.pathname===card.pathname){
+   const token=/^#c=(.+)$/.exec(url.hash)?.[1];
+   if(cardTokenPattern.test(token??""))return {token};
+  }
+  if(url.pathname===home.pathname||url.pathname===index.pathname){
+   const encoded=/^#m=(.+)$/.exec(url.hash)?.[1];
+   if(encoded){
+    try{const number=decodeURIComponent(encoded).trim();if(number)return {number}}
+    catch{/* The card URL must contain a valid member number. */}
+   }
+  }
+ }
+ throw new Error("এই QR-টি কবরস্থানের দান কার্ডের কোড নয়।");
+}
+function openPublicCardScanner(){
+ openQrScanner({title:"কার্ড স্ক্যান",resolve:value=>{
+  const {token}=parseCardQr(value);
+  if(!token)throw new Error("পাবলিক হিসাব দেখতে নতুন QR-সহ কার্ডটি স্ক্যান করুন।");
+  return token;
+ },select:token=>location.assign(memberCardLink(token))});
+}
+async function findQrCollectionMember(value,epoch){
+ const code=parseCardQr(value);
+ let number=code.number;
+ if(code.token){
+  const key=await hashCardToken(code.token);
+  try{
+   const snapshot=await getDocFromServer(publishedCard(visitorDb,key));
+   const card=snapshot.data();
+   if(card?.active===true)number=card.cardNo;
+  }catch(error){
+   if(error.code!=="permission-denied")throw new Error("ইন্টারনেট সংযোগ দেখে আবার QR স্ক্যান করুন।");
+  }
+  if(!number)throw new Error("কার্ডটির QR বাতিল হয়েছে অথবা কার্ডটি সক্রিয় নেই।");
+ }
+ if(epoch!==sessionVersion)nope();
+ const key=normalizeMemberId(number);
+ const matches=()=>members.filter(member=>normalizeMemberId(midOf(member))===key);
+ let found=matches();
+ if(!found.length){staffRefresh.add("members");await load();found=matches()}
+ if(epoch!==sessionVersion)nope();
+ if(found.length>1)throw new Error("এই আইডিতে একাধিক সদস্য মিলেছে। কালেকশন থেকে সদস্য বেছে নিন।");
+ const member=found[0];
+ if(!member||member.active===false)throw new Error("এই কার্ডের সক্রিয় সদস্য পাওয়া যায়নি।");
+ return member;
+}
+$("qrCollect").onclick=()=>{
+ if(!["super","editor"].includes(me?.role))return;
+ const epoch=sessionVersion;
+ openQrScanner({title:"QR কালেকশন",resolve:value=>findQrCollectionMember(value,epoch),select:member=>{
+  if(epoch!==sessionVersion||!$("coll").classList.contains("on"))return;
+  $("kt").value="সদস্য";$("kvil").value=villageChoice(member);
+  $("kid").value=$("ksearch").value=$("kIncome").value="";
+  amountContext=null;
+  setCollectionType();selectCollectionMember(member);
+  $("kam").focus({preventScroll:true});$("kam").scrollIntoView({block:"center"});
+  toast("সদস্য নির্বাচিত হয়েছে। পরিমাণ যাচাই করে রসিদ কাটুন।","info");
+ }});
+};
+
 function bindCollectionForm(){
  $("kt").onchange=setCollectionType;
  $("kid").oninput=()=>{
@@ -5328,6 +5433,7 @@ async function syncPublicCards(client,tx,operations){
 
 /* ===== বাৎসরিক দান কার্ড ===== */
 const CARD_FIRST_YEAR=2026,CARD_YEARS=10;
+const CARD_ROWS_PER_PAGE=11;
 const memberCardLink=token=>new URL("./card.html#c="+token,location.href).href;
 const newCardToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
 
@@ -5338,7 +5444,12 @@ async function issueCardGroup(client,ids,epoch){
   const before=await getDocFromServer(revisionRef);
   const receipts=await getDocsFromServer(query(collection(client,"collections"),where("memberId","in",ids)));
   if(before.metadata.hasPendingWrites||receipts.metadata.hasPendingWrites)throw new Error("চলতি রসিদ সার্ভারে সংরক্ষিত হলে আবার চেষ্টা করুন।");
-  const payments=indexDuesPayments(receipts.docs.map(record=>record.data()));
+  const collected=receipts.docs.map(record=>record.data());
+  const payments=indexDuesPayments(collected),receiptsByMember=new Map();
+  for(const receipt of collected){
+   const rows=receiptsByMember.get(receipt.memberId)||[];
+   rows.push(receipt);receiptsByMember.set(receipt.memberId,rows);
+  }
   try{
    return await runTransaction(client,async tx=>{
     const revision=await tx.get(revisionRef),groups=revision.data()?.groups||{},old=before.data()?.groups||{};
@@ -5366,7 +5477,7 @@ async function issueCardGroup(client,ids,epoch){
      }
      tx.set(publishedCard(client,hash),{...cardProfile(row),ready:true,paidByYear:Object.fromEntries(payments.get(row.id)||[])});
     }
-    return active.map(({row,secret})=>({row,secret}));
+    return active.map(({row,secret})=>({row,secret,receipts:receiptsByMember.get(row.id)||[]}));
    });
   }catch(error){if(!error.cardRetry||attempt===2)throw error}
  }
@@ -5412,10 +5523,29 @@ function cardQrSvg(text){
  const qr=qrcode(0,"M");qr.addData(text);qr.make();
  return qr.createSvgTag({cellSize:4,margin:16,scalable:true});
 }
-function memberCardHtml({row:m,secret}){
+function cardReceiptRows(receipts){
+ const rows=[];
+ for(const receipt of receipts){
+  if(receipt.status==="void"||receipt.provisional)continue;
+  const paid=poisha(receipt.amount);
+  if(!paid)continue;
+  const date=fixDate(receipt.date),year=duesYear(receipt)||(validDateOnly(date)?yearOf(date):0);
+  rows.push({year,paid,date,receipt:String(receipt.receipt??""),kind:receipt.purpose});
+ }
+ const paidYears=new Set(rows.map(row=>row.year));
+ for(let year=CARD_FIRST_YEAR;year<CARD_FIRST_YEAR+CARD_YEARS;year++){
+  if(!paidYears.has(year))rows.push({year});
+ }
+ return rows.sort((a,b)=>(a.year||9999)-(b.year||9999)||(a.date||"").localeCompare(b.date||"")||(a.receipt||"").localeCompare(b.receipt||""));
+}
+
+function printedCardPage(m,qr,rows,page,total){
  const amount=m.amount!=null&&m.amount!==""&&Number(m.amount)>0?bn(Number(m.amount))+" ৳":"";
  const line=(label,value)=>`<div class="dc-line"><span>${label}</span><b>${esc(value||"")}</b></div>`;
- const rows=Array.from({length:CARD_YEARS},(_,i)=>`<tr><td>${bn(CARD_FIRST_YEAR+i)}</td><td></td><td></td><td></td><td></td></tr>`).join("");
+ const body=rows.map(r=>`<tr><td>${r.year?bn(r.year).replace(/,/g,""):"—"}</td>`+(r.paid?
+  `<td>${duesMoney(r.paid)}${r.kind==="দান"?'<small class="dc-kind">দান</small>':""}</td><td>${esc(r.date||"—")}</td><td>${esc(r.receipt||"—")}</td>`:
+  "<td></td><td></td><td></td>")+"<td></td></tr>").join("");
+ const pageLabel=total>1?` · পৃষ্ঠা ${bn(page)} / ${bn(total)}`:"";
  return `<section class="dcard">
   <div class="dc-bism">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="dc-head"><img src="./assets/cemetery-logo.png?v=24" alt=""><div><div class="dc-org">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</div><div class="dc-loc">ধুনট, বগুড়া</div></div></div>
@@ -5423,10 +5553,16 @@ function memberCardHtml({row:m,secret}){
   <div class="dc-info"><div class="dc-fields">
    ${line("সদস্যের নাম:",m.name)}${line("পিতা/স্বামী:",m.father)}${line("সদস্য আইডি:",String(midOf(m)))}
    ${line("গ্রাম/মহল্লা:",m.village)}${line("মোবাইল নং:",m.mobile)}${line("দানের পরিমাণ:",amount)}
-  </div><div class="dc-qr">${cardQrSvg(memberCardLink(secret))}স্ক্যান করুন</div></div>
-  <table class="dc-table"><thead><tr><th>বছর</th><th>টাকা (৳)</th><th>তারিখ</th><th>রসিদ নং</th><th>আদায়কারীর সই</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="dc-foot">QR কোড স্ক্যান করে কার্ড যাচাই ও জমা-বাকি দেখা যাবে। QR ব্যক্তিগতভাবে রাখুন।</div>
+  </div><div class="dc-qr">${qr}স্ক্যান করুন</div></div>
+  <table class="dc-table"><thead><tr><th>বছর</th><th>টাকা (৳)</th><th>তারিখ</th><th>রসিদ নং</th><th>আদায়কারীর সই</th></tr></thead><tbody>${body}</tbody></table>
+  <div class="dc-foot">QR কোড স্ক্যান করে কার্ড যাচাই ও জমা-বাকি দেখা যাবে। QR ব্যক্তিগতভাবে রাখুন।${pageLabel}</div>
  </section>`;
+}
+function memberCardHtml({row,secret,receipts}){
+ const rows=cardReceiptRows(receipts),qr=cardQrSvg(memberCardLink(secret));
+ const pages=Math.ceil(rows.length/CARD_ROWS_PER_PAGE);
+ return Array.from({length:pages},(_,index)=>printedCardPage(row,qr,
+  rows.slice(index*CARD_ROWS_PER_PAGE,(index+1)*CARD_ROWS_PER_PAGE),index+1,pages)).join("");
 }
 async function printMemberCards(list){
  if(!me||me.role!=="super"){toast("কার্ড ছাপা শুধু Super Admin করতে পারবেন","err");return}
