@@ -35,8 +35,11 @@ async function openCard(){
   showStatus("কার্ড যাচাই করা যায়নি","কার্ডটি বাতিল হয়ে থাকতে পারে। প্রয়োজনে কবরস্থান কার্যালয়ে যোগাযোগ করুন।");return;
  }
  showStatus("কার্ড বৈধ","",true);
- $("number").textContent="কার্ড নম্বর · "+card.cardNo;
- $("number").hidden=false;
+ $("number").textContent=card.cardNo;
+ $("cardMemberName").textContent=card.memberName||"—";
+ $("cardFatherName").textContent=card.fatherName||"—";
+ $("cardIdentity").hidden=false;
+ $("identityNotice").hidden=Object.hasOwn(card,"memberName");
  if(!card.ready){
   $("message").textContent="কার্ডের হিসাব পুনরায় যাচাই করতে কার্যালয়ে যোগাযোগ করুন।";return;
  }

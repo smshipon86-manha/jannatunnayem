@@ -9,8 +9,8 @@
 <title>দান কার্ড যাচাই · জান্নাতুন নাঈম কবরস্থান</title>
 <link rel="icon" href="./assets/cemetery-logo-small.webp">
 <style>
-:root{color-scheme:light;--bg:#f7f5ee;--card:#fffefa;--ink:#192a22;--muted:#4f6257;--line:#d8e0d7;--green:#17543a;--tint:#e8efe6;--gold:#c69a4b}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111e17;--card:#192b22;--ink:#f0f3e9;--muted:#b3c6b8;--line:#395245;--green:#a8dbb8;--tint:#21382c}}
+:root{color-scheme:light;--bg:#f7f5ee;--card:#fffefa;--ink:#192a22;--muted:#4f6257;--line:#d8e0d7;--green:#17543a;--red:#a32630;--tint:#e8efe6;--gold:#c69a4b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111e17;--card:#192b22;--ink:#f0f3e9;--muted:#b3c6b8;--line:#395245;--green:#a8dbb8;--red:#ffabb1;--tint:#21382c}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Noto Sans Bengali","Noto Sans",system-ui,sans-serif}
@@ -26,10 +26,16 @@ h2{font-size:1.12rem;margin:1.35rem 0 .5rem}
 .status{margin:0 0 .5rem;font-weight:700}
 .valid{display:inline-block;padding:.3rem .7rem;background:var(--tint);color:var(--green);border-radius:2rem}
 .muted{color:var(--muted);margin:.55rem 0}
+.identity{display:grid;gap:.45rem;margin:.75rem 0;padding:.7rem 0;border-block:1px solid var(--line)}
+.identity div{display:grid;grid-template-columns:6.2rem minmax(0,1fr);gap:.65rem}
+.identity dt{color:var(--muted)}
+.identity dd{margin:0;font-weight:650;overflow-wrap:anywhere}
 .totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:1rem 0}
 .totals div{padding:.7rem;background:var(--tint);border-radius:.7rem}
 .totals span{display:block;color:var(--muted)}
-.totals strong{color:var(--green);font-size:1.15rem;overflow-wrap:anywhere}
+.totals strong{font-size:1.15rem;overflow-wrap:anywhere}
+#paid,#years td:nth-child(2){color:var(--green);font-weight:700}
+#balance,#years td:nth-child(3){color:var(--red);font-weight:700}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:.5rem .3rem;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 th{color:var(--green)}
@@ -43,7 +49,12 @@ th:nth-child(n+2),td:nth-child(n+2){text-align:right}
  <h1>দান কার্ড যাচাই</h1>
  <section class="card">
   <p id="status" class="status" role="status">কার্ড যাচাই হচ্ছে…</p>
-  <p id="number" class="muted" hidden></p>
+  <dl id="cardIdentity" class="identity" hidden>
+   <div><dt>সদস্য আইডি</dt><dd id="number"></dd></div>
+   <div><dt>সদস্যের নাম</dt><dd id="cardMemberName"></dd></div>
+   <div><dt>পিতার নাম</dt><dd id="cardFatherName"></dd></div>
+  </dl>
+  <p id="identityNotice" class="muted" hidden>নামের তথ্য হালনাগাদ করতে কবরস্থান কার্যালয়ে যোগাযোগ করুন।</p>
   <p id="message" class="muted"></p>
   <div id="account" hidden>
    <div class="totals"><div><span>মোট জমা</span><strong id="paid"></strong></div><div><span>মোট বাকি</span><strong id="balance"></strong></div></div>
@@ -54,6 +65,6 @@ th:nth-child(n+2),td:nth-child(n+2){text-align:right}
  <a class="home" href="./">কবরস্থানের হোম পেজ</a>
  <noscript>কার্ড যাচাই করতে ব্রাউজারে জাভাস্ক্রিপ্ট চালু করুন।</noscript>
 </main>
-<script type="module" src="./card-view.js"></script>
+<script type="module" src="./card-view.js?v=24.1"></script>
 </body>
 </html>

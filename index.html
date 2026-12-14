@@ -5430,7 +5430,7 @@ async function allocateMemberIds(code,transaction){
  };
  return allocate(transaction);
 }
-/* Public card projections contain member numbers and dues data only. */
+/* A public card contains the printed identity fields and dues data for its QR. */
 const memberCardKey=(client,id)=>doc(client,"memberCardKeys",id);
 const publishedCard=(client,key)=>doc(client,"publicMemberCards",key);
 
@@ -5441,7 +5441,9 @@ function cardProfile(member){
   .map(([year,amount])=>[year,poisha(amount)]));
  const frozenFees=Object.fromEntries(Object.entries({...saved?.amounts,...saved?.adjustments})
   .filter(([year,amount])=>feeYear(year)&&Number.isSafeInteger(amount)&&amount>=0));
- return {cardNo:String(midOf(member)),active:member.active!==false,defaultFee:poisha(member.amount),memberFees,frozenFees,
+ return {cardNo:String(midOf(member)),memberName:typeof member.name==="string"?member.name.trim():"",
+  fatherName:typeof member.father==="string"?member.father.trim():"",
+  active:member.active!==false,defaultFee:poisha(member.amount),memberFees,frozenFees,
   joinYear:memberJoinYear(member)||feeYear(saved?.startYear),frozenThrough:feeYear(saved?.through),
   createdYear:member.createdAt&&Number.isFinite(+created)?yearOf(dhakaDate(created)):0};
 }
