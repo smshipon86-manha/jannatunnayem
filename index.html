@@ -140,6 +140,12 @@ dialog::backdrop{background:#0009}
 .suggest-list button:hover,.suggest-list button:focus-visible{background:#ffe9a0;color:#1d2a22}
 @media(prefers-color-scheme:dark){.suggest-list button:hover,.suggest-list button:focus-visible{background:#574a14;color:#fff}}
 .suggest-list small{color:var(--mu);display:block}
+.profile-suggestions{margin:8px 0 10px;max-height:min(260px,43dvh)}
+.profile-suggestions button{min-height:48px;line-height:1.5;white-space:normal;overflow-wrap:break-word}
+.profile-suggestions button:focus-visible{outline-offset:-3px}
+.suggestion-id{white-space:nowrap}
+.profile-suggestions .suggestion-name{color:var(--pr);font-weight:700}
+.profile-suggestions small{font-size:.86em;line-height:1.55}
 .notice-ticker .nt-view:hover .nt-track,.notice-ticker .nt-view:active .nt-track,.notice-ticker .nt-view:focus-within .nt-track{animation-play-state:paused}
 .notice-ticker .nt-item{margin-right:56px}
 .notice-ticker .nt-item .nt-date{color:var(--mu);font-size:12px;margin-right:6px}
@@ -422,7 +428,11 @@ dialog::backdrop{background:#0009}
  <label class="fl" for="mcsv"><span>সদস্যের CSV ফাইল</span><input id="mcsv" type="file" accept=".csv" style="margin-top:8px"></label><p class="mu">রিপোর্টের সদস্য তালিকায় NID পূরণ করে এই ফর্মে দিন। সদস্যের আইডি থাকলে শুধু NID ও রক্তের গ্রুপ আপডেট হবে (ফাঁকা ঘর বদলাবে না)। নতুন সদস্যের আইডি ঘর ফাঁকা রাখুন।</p><pre id="memberCsvResult" role="status" style="white-space:pre-wrap"></pre>
  <p class="mu">কলামের ক্রম: সদস্যের নাম, পিতার নাম, গ্রাম/মহল্লা কোড, মোবাইল, এনআইডি, সদস্য হওয়ার তারিখ, চাঁদার পরিমাণ, রক্তের গ্রুপ (A+, A-, B+, B-, AB+, AB-, O+, O-)। রক্তের গ্রুপ ফাঁকা রাখলে ফাঁকাই থাকবে। গ্রাম/মহল্লা কোড সেটআপের কোডের সঙ্গে মিলতে হবে (কলামের নাম: গ্রাম/মহল্লা কোড, যেমন PV)। তারিখ ও চাঁদা ফাঁকা রাখলে ফাঁকাই থাকবে। প্রথম সারিতে শিরোনাম থাকলে বাদ যাবে।</p></div>
  <div class="card"><h2>সদস্য তালিকা <span id="mc" class="mu"></span></h2>
- <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" list="vlist2" placeholder="আইডি, নাম, গ্রাম বা মোবাইল দিয়ে খুঁজুন"></label><div class="wrap"><table class="people-table" id="mtb"></table></div></div>
+ <div class="profile-search">
+  <label class="fl" for="mq"><span>সদস্য খুঁজুন</span><input id="mq" type="search" autocomplete="off" aria-controls="msuggest" placeholder="নাম, আইডি, মোবাইল বা NID…"></label>
+  <div id="msuggest" class="suggest-list profile-suggestions" role="group" aria-label="সদস্য খোঁজার পরামর্শ" hidden></div>
+ </div>
+ <div class="wrap"><table class="people-table" id="mtb"></table></div></div>
 </section>
 
 <section class="pg" id="coll"><div class="card"><div class="collection-heading"><h2>নতুন কালেকশন</h2><button id="qrCollect" type="button" aria-haspopup="dialog">QR কালেকশন</button></div>
@@ -446,11 +456,14 @@ dialog::backdrop{background:#0009}
  <div class="card"><h2>এই মাসের কালেকশন</h2><div class="wrap"><table id="kt2"></table></div></div><div class="card" id="rcard" style="display:none"></div></section>
 
 <section class="pg" id="hist"><div class="card"><h2>হিস্ট্রি খুঁজুন</h2>
- <label class="fl" for="hq"><span>হিস্ট্রি খুঁজুন</span><input id="hq" placeholder="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন"></label>
+ <div class="profile-search">
+  <label class="fl" for="hq"><span>হিস্ট্রি খুঁজুন</span><input id="hq" type="search" autocomplete="off" aria-controls="hsuggest" placeholder="নাম, আইডি, মোবাইল বা রসিদ নম্বর…"></label>
+  <div id="hsuggest" class="suggest-list profile-suggestions" role="group" aria-label="হিস্ট্রি খোঁজার পরামর্শ" hidden></div>
+ </div>
  <label class="un" style="margin-top:8px">যে বছর পর্যন্ত চাঁদার হিসাব<input id="hy" type="number" min="1000" max="9999"></label>
  <p class="mu" id="hqc"></p>
  <div class="wrap"><table id="hqt"></table></div></div>
- <div class="card" id="hdet" style="display:none"></div></section>
+ <div class="card" id="hdet" tabindex="-1" style="display:none"></div></section>
 
 <section class="pg" id="due"><div class="card"><h2>বাকি তালিকা</h2>
  <label class="un">বছর<input id="dy" type="number" min="1000" max="9999"></label>
@@ -953,7 +966,7 @@ const Auth={
 };
 
 function clearPrivateUi(){
- restoreLogin();release();
+ restoreLogin();release();dismissProfileSuggestions();
  if($("qrScan").open)$("qrScan").close();
  for(const form of document.querySelectorAll("main form:not(#lf), #modform"))form.reset();
  for(const input of document.querySelectorAll("main input[type=file]"))input.value="";
@@ -1104,6 +1117,7 @@ function show(k,remember=true){if(!$(k)?.classList.contains("pg")||!admin&&!pub.
  if(remember&&menuTrail.at(-1)!==k)menuTrail.push(k);
  openSide(false);if(k=="login")restoreLogin();
  const changed=!$(k)?.classList.contains("on");
+ if(changed)dismissProfileSuggestions();
  if(changed&&$("qrScan").open)$("qrScan").close();
  if(k==="setb"&&me?.role==="super")void showPrivacyStatus().catch(()=>{});
  document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==k));
@@ -3586,7 +3600,10 @@ function romanSkeleton(text){
   .replace(/[wv]/g,"b").replace(/z/g,"j").replace(/[qxc]/g,"k").replace(/[^a-z]/g,"").replace(/[aeiouyh]/g,"");
  return t.replace(/(.)\1+/g,"$1");
 }
-const latinWords=q=>{const w=String(q??"").trim().split(/\s+/).filter(Boolean);return w.length&&w.every(x=>/^[A-Za-z]{2,}$/.test(x))?w:null};
+function latinWords(query){
+ const words=String(query??"").trim().split(/\s+/).filter(Boolean).map(word=>word.replace(/[.,]+$/,""));
+ return words.length&&words.every(word=>/^[A-Za-z]{2,}$/.test(word))?words:null;
+}
 function editDistanceAtMostOne(a,b){
  if(Math.abs(a.length-b.length)>1)return false;
  let i=0,j=0,diff=0;
@@ -3642,26 +3659,41 @@ function fuzzyTier(query,fields){
  }
  return tier;
 }
-/* সরাসরি মিলে যাওয়া সদস্য আগে; তার পর ইংরেজি উচ্চারণে সবচেয়ে ভালো মিলগুলো (কম ভালো মিল বাদ) */
-function matchMembers(list,query,direct){
+const collectionSearchFields=member=>({partial:[midOf(member),member.serial,member.name,member.father,member.mobile]});
+function memberSearchFields(member){
+ const {partial}=collectionSearchFields(member),mobile=fixMobile(member.mobile),joinDate=fixDate(member.joinDate);
+ const international=mobile&&validBangladeshMobile(mobile)?"+88"+mobile:"";
+ const dayFirst=validDateOnly(joinDate)?joinDate.split("-").reverse().join("/"):"";
+ return {
+  partial:[...partial,member.village,member.villageCode,mobile,international,member.nid,eng(member.nid).replace(/[ -]/g,""),
+   member.joinDate,joinDate,dayFirst,member.amount,member.amount==null?"":tk(member.amount),member.active===false?"নিষ্ক্রিয়":"সক্রিয়"],
+  exact:[member.bloodGroup]
+ };
+}
+/* সরাসরি মিলের পরে বাকি ইংরেজি শব্দগুলো নাম, পিতার নাম ও গ্রামের উচ্চারণে মেলানো হয়। */
+function matchMembers(list,query,fields=collectionSearchFields){
+ const words=searchText(query).split(/\s+/).filter(Boolean);
+ if(!words.length)return list;
  const hits=[],fuzzy=[];
  for(const m of list){
-  if(direct(m)){hits.push(m);continue}
-  const tier=fuzzyTier(query,[m.name,m.father,m.village]);
-  if(tier)fuzzy.push({m,tier,own:fuzzyTier(query,[m.name])>=tier?1:0});
+  const {partial,exact=[]}=fields(m);
+  const text=partial.map(searchText),whole=exact.map(searchText);
+  const unmatched=words.filter(word=>!whole.includes(word)&&!text.some(field=>field.includes(word)));
+  if(!unmatched.length){hits.push(m);continue}
+  const romanQuery=unmatched.join(" ");
+  const tier=fuzzyTier(romanQuery,[m.name,m.father,m.village]);
+  if(tier)fuzzy.push({m,tier,own:fuzzyTier(romanQuery,[m.name])>=tier?1:0});
  }
  const best=fuzzy.reduce((a,x)=>Math.max(a,x.tier),0);
  return hits.concat(fuzzy.filter(x=>x.tier===best).sort((a,b)=>b.own-a.own).map(x=>x.m));
 }
-function fillKmem(id=$("kmem").value){
+function collectionMemberMatches(query){
  const village=$("kvil").value;
- const words=searchText($("ksearch").value).split(/\s+/).filter(Boolean);
- const base=members.filter(m=>m.active!==false&&matchesVillageCode(m,village));
- const list=words.length?matchMembers(base,$("ksearch").value,m=>{
-  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
-  return words.every(word=>hay.includes(word));
- }):base;
- $("kmem").replaceChildren(new Option(words.length&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
+ return matchMembers(members.filter(member=>member.active!==false&&matchesVillageCode(member,village)),query);
+}
+function fillKmem(id=$("kmem").value){
+ const query=searchText($("ksearch").value),list=collectionMemberMatches(query);
+ $("kmem").replaceChildren(new Option(query&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
   String(midOf(m))+" · "+m.name+(m.father?" (পিতা: "+m.father+")":"")+(m.village?" · "+m.village:""),m.id
  )));
  $("kmem").value=list.some(m=>m.id===id)?id:"";
@@ -3727,38 +3759,90 @@ function setCollectionType(){
  drawSuggest();
 }
 function memberChoice(m){
- return {main:String(midOf(m))+" · "+m.name,sub:[m.father?"পিতা: "+m.father:"",m.village||"",m.mobile||""].filter(Boolean).join(" · ")};
+ return {number:String(midOf(m)),name:m.name,
+  sub:[m.father?"পিতা: "+m.father:"",m.village,m.mobile,m.active===false?"নিষ্ক্রিয়":""].filter(Boolean).join(" · ")};
+}
+function hideSuggestions(box){box.hidden=true;box.replaceChildren()}
+function renderMemberChoices(box,items,select,describe=memberChoice){
+ box.replaceChildren();
+ for(const entry of items.slice(0,10)){
+  const choice=describe(entry),button=document.createElement("button");
+  button.type="button";
+  if(box.getAttribute("role")==="listbox")button.setAttribute("role","option");
+  if(choice.number){
+   const number=document.createElement("span");number.className="suggestion-id";
+   number.textContent=choice.number+" · ";button.append(number);
+  }
+  const name=document.createElement("span");name.className="suggestion-name";
+  name.textContent=choice.name||"নাম অনুল্লিখিত";button.append(name);
+  if(choice.sub){const small=document.createElement("small");small.textContent=choice.sub;button.append(small)}
+  button.onclick=()=>select(entry);
+  box.append(button);
+ }
+ if(!items.length||items.length>10){
+  const note=document.createElement("div");note.className="none";
+  note.textContent=items.length?"আরও "+bn(items.length-10)+" জন আছে। আরও লিখে খুঁজুন।":"কোনো ফল পাওয়া যায়নি।";
+  box.append(note);
+ }
+ box.hidden=false;
 }
 function selectCollectionMember(member){
  $("kid").value="";$("ksearch").value=member.name;
  fillKmem(member.id);
- $("ksuggest").hidden=true;$("ksuggest").replaceChildren();
+ hideSuggestions($("ksuggest"));
  refreshCollectionAmount();
 }
 function drawSuggest(){
- const box=$("ksuggest");
- const words=searchText($("ksearch").value).split(/\s+/).filter(Boolean);
+ const box=$("ksuggest"),query=searchText($("ksearch").value);
  const picked=chosenMember();
- if($("kt").value!=="সদস্য"||!words.length||(picked&&searchText($("ksearch").value)===searchText(picked.name))){box.hidden=true;box.replaceChildren();return}
- const village=$("kvil").value;
- const list=matchMembers(members.filter(m=>m.active!==false&&matchesVillageCode(m,village)),$("ksearch").value,m=>{
-  const hay=[midOf(m),m.serial,m.name,m.father,m.mobile].map(searchText).join(" ");
-  return words.every(word=>hay.includes(word));
- });
- box.replaceChildren();
- if(!list.length){const none=document.createElement("div");none.className="none mu";none.textContent="কোনো সদস্য পাওয়া যায়নি";box.append(none);box.hidden=false;return}
- for(const m of list.slice(0,10)){
-  const button=document.createElement("button"),c=memberChoice(m);
-  button.type="button";button.setAttribute("role","option");
-  button.append(document.createTextNode(c.main));
-  if(c.sub){const small=document.createElement("small");small.textContent=c.sub;button.append(small)}
-  button.onclick=()=>selectCollectionMember(m);
-  box.append(button);
- }
- if(list.length>10){const more=document.createElement("div");more.className="none mu";more.textContent="আরও "+bn(list.length-10)+"জন আছে। আরও লিখে খুঁজুন";box.append(more)}
- box.hidden=false;
+ if($("kt").value!=="সদস্য"||!query||(picked&&query===searchText(picked.name))){hideSuggestions(box);return}
+ renderMemberChoices(box,collectionMemberMatches(query),selectCollectionMember);
 }
-document.addEventListener("click",e=>{if(!e.target.closest("#ksearch,#ksuggest")){const box=$("ksuggest");if(box)box.hidden=true}});
+
+let activeProfileSearch="";
+const profileSuggestionBox=input=>$(input.getAttribute("aria-controls"));
+function dismissProfileSuggestions(){
+ if(!activeProfileSearch)return;
+ hideSuggestions(profileSuggestionBox($(activeProfileSearch)));
+ activeProfileSearch="";
+}
+function drawProfileSuggestions(id,items,select,describe){
+ if(activeProfileSearch!==id)return;
+ const input=$(id),box=profileSuggestionBox(input);
+ if(!searchText(input.value)){hideSuggestions(box);return}
+ renderMemberChoices(box,items,item=>{dismissProfileSuggestions();input.blur();select(item)},describe);
+}
+function bindProfileSearch(id,table,draw){
+ const input=$(id),wrapper=input.closest(".profile-search"),box=profileSuggestionBox(input);
+ const activate=()=>{
+  if(!admin)return;
+  if(activeProfileSearch!==id)dismissProfileSuggestions();
+  activeProfileSearch=id;draw();
+ };
+ input.onfocus=activate;
+ input.onclick=()=>{if(activeProfileSearch!==id)activate()};
+ input.oninput=()=>{pst[table]=1;activate()};
+ wrapper.addEventListener("keydown",event=>{
+  if(box.hidden||event.isComposing)return;
+  if(event.key==="Tab"){
+   requestAnimationFrame(()=>{
+    if(activeProfileSearch===id&&!wrapper.contains(document.activeElement))dismissProfileSuggestions();
+   });
+   return;
+  }
+  if(event.key==="Escape"){
+   event.preventDefault();input.focus();dismissProfileSuggestions();return;
+  }
+  if(event.key!=="ArrowDown"&&event.key!=="ArrowUp")return;
+  const buttons=[...box.querySelectorAll("button")],index=buttons.indexOf(document.activeElement);
+  const next=event.key==="ArrowDown"?buttons[index+1]:index===0?input:buttons[index-1];
+  if(next){event.preventDefault();next.focus()}
+ });
+}
+document.addEventListener("click",event=>{
+ if(!event.target.closest("#ksearch,#ksuggest"))$("ksuggest").hidden=true;
+ if(activeProfileSearch&&!$(activeProfileSearch).closest(".profile-search").contains(event.target))dismissProfileSuggestions();
+});
 
 const openQrScanner=createQrScanner($("qrScan"));
 function parseCardQr(value){
@@ -4232,8 +4316,9 @@ function downloadMemberHistory(id){
  dl("history-"+safe+"-"+year+".csv",csvText(rows),"text/csv");
 }
 $("hy").oninput=()=>{if(viewedMember)memberHist(viewedMember,false)};
-function outHist(name,mobile){selectedHistoryKey="o:"+name+"|"+(mobile||"");viewedMember=null;const pays=colls.filter(c=>!c.memberId&&c.payerName==name&&(c.mobile||"")==(mobile||"")).sort(byRecent);
- showDet(`<h2>${esc(name)} <span class="mu" style="font-size:14px">(বাইরের ব্যক্তি)</span></h2><p class="mu">মোবাইল: ${esc(mobile)||"—"}</p>`+receiptTable(pays)+`<div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই ব্যক্তির হিস্ট্রি ডাউনলোড (CSV)</button></div>`);
+function outHist(name,mobile,scroll=true){selectedHistoryKey="o:"+name+"|"+(mobile||"");viewedMember=null;const pays=colls.filter(c=>!c.memberId&&c.payerName==name&&(c.mobile||"")==(mobile||"")).sort(byRecent);
+ const html=`<h2>${esc(name)} <span class="mu" style="font-size:14px">(বাইরের ব্যক্তি)</span></h2><p class="mu">মোবাইল: ${esc(mobile)||"—"}</p>`+receiptTable(pays)+`<div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই ব্যক্তির হিস্ট্রি ডাউনলোড (CSV)</button></div>`;
+ if(scroll)showDet(html);else $("hdet").innerHTML=html;
  const downloadButton=$("histDownload");
  if(downloadButton)downloadButton.onclick=()=>{
   if(!me||me.role!=="super"){toast("CSV Export শুধু Super Admin করতে পারবেন","err");return}
@@ -4251,17 +4336,25 @@ function resetAutoHistory(force=false){
  if(!autoHistoryKey&&!force)return;
  autoHistoryKey="";selectedHistoryKey="";viewedMember=null;$("hdet").replaceChildren();$("hdet").style.display="none";
 }
-function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLowerCase();
+function historyChoice({member,out}){
+ return member?memberChoice(member):{name:out.name,sub:["বাইরের ব্যক্তি",out.mobile].filter(Boolean).join(" · ")};
+}
+function showHistoryChoice({member,out},scroll=true){
+ if(member)memberHist(member.id,scroll);else outHist(out.name,out.mobile,scroll);
+ if(!scroll)$("hdet").style.display="block";
+}
+function histSearch(){const q=searchText($("hq").value);
  if(q!==historyQuery){historyQuery=q;resetAutoHistory(true)}
- if(!qe){resetAutoHistory();pageRows("hqt",[],histSearch);$("hqt").innerHTML="";$("hqc").textContent="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন";return}
- const hit=(...v)=>v.some(x=>String(x??"").toLowerCase().includes(qe));
- const mem=matchMembers(members,q,m=>hit(m.mid,m.name,m.serial,m.mobile,m.village));
+ if(!q){resetAutoHistory();drawProfileSuggestions("hq",[]);pageRows("hqt",[],histSearch);$("hqt").innerHTML="";$("hqc").textContent="নাম, সদস্য আইডি, মোবাইল বা রসিদ নম্বর লিখুন";return}
+ const hit=(...values)=>values.some(value=>searchText(value).includes(q));
+ const mem=matchMembers(members,q,memberSearchFields);
  const outs=[],seen=new Set();
  const addOut=(n,mo)=>{const k=n+"|"+(mo||"");if(seen.has(k))return;seen.add(k);outs.push({name:n,mobile:mo||""})};
  colls.filter(c=>!c.memberId&&hit(c.payerName,c.mobile)).forEach(c=>addOut(c.payerName,c.mobile));
  colls.filter(c=>hit(c.receipt)).forEach(c=>{if(c.memberId){const m=members.find(x=>x.id==c.memberId);if(m&&!mem.includes(m))mem.push(m)}else addOut(c.payerName,c.mobile)});
  window.__outs=outs;
  const items=mem.map(member=>({member})).concat(outs.map((out,index)=>({out,index})));
+ drawProfileSuggestions("hq",items,item=>{showHistoryChoice(item);$("hdet").focus({preventScroll:true})},historyChoice);
  $("hqt").innerHTML="<tr><th>আইডি</th><th>নাম</th><th>মোবাইল</th><th></th></tr>"+(pageRows("hqt",items,histSearch).map(({member:m,out:o,index:i})=>m?
   `<tr data-hrow style="cursor:pointer"><td>${esc(midOf(m))}</td><td>${esc(m.name)} <span class="mu">(সদস্য)</span></td><td>${esc(m.mobile)}</td><td><button class="ed" data-hm="${esc(m.id)}">হিস্ট্রি</button></td></tr>`:
   `<tr data-hrow style="cursor:pointer"><td>—</td><td>${esc(o.name)} <span class="mu">(বাইরের)</span></td><td>${esc(o.mobile)}</td><td><button class="ed" data-ho="${i}">হিস্ট্রি</button></td></tr>`
@@ -4271,7 +4364,8 @@ function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLow
  document.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>{const o=window.__outs[b.dataset.ho];outHist(o.name,o.mobile)});
  document.querySelectorAll("#hqt tr[data-hrow]").forEach(row=>row.onclick=e=>{if(!e.target.closest("button"))row.querySelector("button")?.click()});
  // একজনই মিললে, বা আইডি হুবহু মিললে, হিস্ট্রি নিজে থেকেই খুলবে
- const exact=mem.filter(m=>normalizeMemberId(m.mid)===normalizeMemberId(qe)||(m.serial!=null&&normalizeMemberId(m.serial)===normalizeMemberId(qe)));
+ const memberId=normalizeMemberId(q);
+ const exact=mem.filter(m=>[m.mid,m.serial,midOf(m)].some(id=>normalizeMemberId(id)===memberId));
  const only=exact.length===1?{member:exact[0]}:items.length===1?items[0]:null;
  if(!only){
   const stillVisible=items.some(item=>item.member?"m:"+item.member.id===selectedHistoryKey:
@@ -4282,10 +4376,9 @@ function histSearch(){const q=$("hq").value.trim().toLowerCase(),qe=eng(q).toLow
  const key=only.member?"m:"+only.member.id:"o:"+only.out.name+"|"+only.out.mobile;
  if(key===autoHistoryKey&&key===selectedHistoryKey)return;
  autoHistoryKey=key;
- if(only.member){memberHist(only.member.id,false);$("hdet").style.display="block"}
- else outHist(only.out.name,only.out.mobile);
+ showHistoryChoice(only,false);
 }
-$("hq").oninput=()=>{pst.hqt=1;histSearch()};
+bindProfileSearch("hq","hqt",histSearch);
 
 function dueList(year){
  const village=$("dvil").value.trim(),payments=indexDuesPayments();
@@ -5274,19 +5367,19 @@ async function reactivateFromList(id){
 
 function drawMem(){
  fillMemReportVillages();
- const q=$("mq").value.trim().toLowerCase();
- const r=q?matchMembers(members,q,m=>[m.mid,m.serial,m.name,m.father,m.village,m.mobile].some(v=>String(v??"").toLowerCase().includes(q))):members;
+ const r=matchMembers(members,$("mq").value,memberSearchFields);
  $("mc").textContent=`(${bn(r.length)} জন)`;
  $("mtb").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">আইডি</th><th class="person-name">নাম</th><th>পিতা</th><th>গ্রাম</th><th>মোবাইল</th><th>এনআইডি</th><th>রক্তের গ্রুপ</th><th>সদস্য হওয়ার তারিখ</th><th>চাঁদা</th><th></th></tr>'+
-  pageRows("mtb",r,drawMem).map(m=>`<tr class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${m.bloodGroup?`<span class="bg-red">${esc(m.bloodGroup)}</span>`:"—"}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
+  pageRows("mtb",r,drawMem).map(m=>`<tr data-member-id="${esc(m.id)}" tabindex="-1" class="${m.active===false?"mu":""}">${personPhotoCell(m)}<td class="person-sequence"><b>${esc(midOf(m))}</b></td>${personNameCell("members",m)}<td>${esc(m.father)}</td><td>${esc(m.village)}</td><td>${esc(m.mobile)}</td><td>${esc(m.nid)}</td><td>${m.bloodGroup?`<span class="bg-red">${esc(m.bloodGroup)}</span>`:"—"}</td><td>${esc(m.joinDate)||"—"}</td><td>${m.amount==null?"—":tk(m.amount)}</td><td>${m.active===false?(me?.role==="super"?`<button class="ed" data-reactivate="${esc(m.id)}">সক্রিয় করুন</button>`:""):`<button class="d" data-m="${esc(m.id)}">নিষ্ক্রিয় করুন</button>`}</td></tr>`).join("");
  document.querySelectorAll("[data-reactivate]").forEach(b=>b.onclick=()=>reactivateFromList(b.dataset.reactivate));
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{const m=members.find(x=>x.id===b.dataset.m);if(!m||m.active===false)return;
    if(colls.some(c=>c.memberId===m.id&&c.status!=="void")){if(!confirm("এই সদস্যের কালেকশন/রসিদের ইতিহাস আছে। স্থায়ীভাবে মুছে না ফেলে নিষ্ক্রিয় করা হবে, ইতিহাস অক্ষত থাকবে। চালিয়ে যাবেন?"))return}
    else if(!confirm("সদস্যকে নিষ্ক্রিয় করবেন? পুরোনো রেকর্ড অক্ষত থাকবে।"))return;
    await W(()=>writeMember({id:m.id,active:false,deactivatedAt:Date.now(),deactivatedBy:me?.uid||""},true));await load()});
  addEdit();
+ drawProfileSuggestions("mq",r,member=>focusRow("members",member.id)?.focus({preventScroll:true}));
 }
-$("mq").oninput=()=>{pst.mtb=1;drawMem()};
+bindProfileSearch("mq","mtb",drawMem);
 function setMemberForm(open){
  const form=$("mf"),button=$("memAddToggle"),note=$("memAddNote");
  form.hidden=!open;if(note)note.hidden=!open;
@@ -5759,7 +5852,7 @@ graveDialog.addEventListener("click",e=>{if(e.target===graveDialog||e.target.clo
 /* সেভ হওয়া সারিতে ফিরে যাওয়া ও হলুদ চিহ্ন */
 function focusRow(c,id){
  let table={graves:"rt",members:"mtb",committee:"ctb",donors:"dtb",transactions:"ft",plots:"plotsTable",notices:"noticeAdminTable"}[c];
- let iconRow=c==="donors"||c==="members";
+ let iconRow=c==="donors";
  if(c==="donors"&&$("don").classList.contains("on"))table="dpub";
  if(c==="committee"&&$("com").classList.contains("on")){
   const member=committee.find(row=>row.id===id);
@@ -5770,13 +5863,15 @@ function focusRow(c,id){
  const data=pagedTables.get(table),index=data?.rows.findIndex(row=>row.id===id)??-1;
  if(index>=0){pst[table]=Math.floor(index/PSZ)+1;data.redraw()}
  const key=KEY[c]||({plots:"plot-edit",notices:"notice-edit"})[c];
- const b=iconRow?[...$(table).querySelectorAll("[data-record-edit]")].find(el=>el.dataset.editId===id):
+ const b=c==="members"?[...$(table).querySelectorAll("[data-member-id]")].find(el=>el.dataset.memberId===id):
+  iconRow?[...$(table).querySelectorAll("[data-record-edit]")].find(el=>el.dataset.editId===id):
   key&&[...document.querySelectorAll(`[data-${key}]`)].find(el=>el.getAttribute("data-"+key)===id);
  if(!b)return;
  const row=b.closest("tr,.committee-card"),t=row.closest("table");
  if(t&&!pagedTables.has(t.id)){pst[t.id]=Math.floor(([...t.rows].slice(1).indexOf(row))/PSZ)+1;paginateTable(t)}
  document.querySelectorAll(".hl").forEach(x=>x.classList.remove("hl"));
- row.classList.add("hl");row.scrollIntoView({behavior:"smooth",block:"center"})
+ row.classList.add("hl");row.scrollIntoView({behavior:"smooth",block:"center"});
+ return row;
 }
 
 /* প্রতি তালিকায় একবারে ১৫টি, নিচে আগের/পরের পাতা */
