@@ -145,6 +145,38 @@ dialog::backdrop{background:#0009}
 .notice-ticker .nt-item .nt-date{color:var(--mu);font-size:12px;margin-right:6px}
 @keyframes ntMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.notice-ticker .nt-track{animation:none;padding:8px 10px;white-space:normal;display:block}.notice-ticker .nt-item{display:block;margin:0 0 4px}}
+#cardPrint{display:none}
+@page card{size:A5 portrait;margin:8mm}
+@media print{
+ body.printing-cards>*:not(#cardPrint){display:none!important}
+ body.printing-cards #cardPrint{display:block}
+ body.printing-cards #cardPrint,body.printing-cards #cardPrint *{visibility:visible}
+ body.printing-cards{background:#fff!important}
+}
+.dcard{page:card;box-sizing:border-box;color:#000;background:#fff;font-size:11pt;line-height:1.35;border:2px solid #000;outline:1px solid #000;outline-offset:-5px;padding:7mm 7mm 5mm;height:192mm;break-after:page;page-break-after:always;overflow:hidden}
+.dcard:last-child{break-after:auto;page-break-after:auto}
+.dc-bism{text-align:center;font-size:11pt;font-weight:700}
+.dc-head{display:flex;align-items:center;justify-content:center;gap:8px;margin:3px 0}
+.dc-head img{width:15mm;height:15mm;object-fit:contain}
+.dc-org{font-size:15pt;font-weight:800;text-align:center;line-height:1.25}
+.dc-loc{text-align:center;font-size:11pt}
+.dc-title{width:max-content;margin:4px auto 6px;padding:2px 18px;border:2px solid #000;border-radius:6px;font-size:14pt;font-weight:800}
+.dc-info{display:flex;gap:8px;align-items:flex-start}
+.dc-fields{flex:1;min-width:0}
+.dc-line{display:flex;gap:4px;align-items:baseline;margin:0 0 2.2mm}
+.dc-line>span{white-space:nowrap}
+.dc-line>b{flex:1;min-width:0;border-bottom:1px dotted #000;min-height:1.1em;font-weight:700;word-break:break-word}
+.dc-qr{width:27mm;text-align:center;font-size:7pt}
+.dc-qr svg{width:27mm;height:27mm;display:block}
+.dc-table{width:100%;border-collapse:collapse;margin-top:3mm;table-layout:fixed}
+.dc-table th,.dc-table td{border:1px solid #000;padding:0 2px;text-align:center;font-size:10pt}
+.dc-table th{height:8mm;font-weight:700}
+.dc-table td{height:9.2mm}
+.dc-table th:nth-child(1),.dc-table td:nth-child(1){width:16%}
+.dc-table th:nth-child(2),.dc-table td:nth-child(2){width:22%}
+.dc-table th:nth-child(3),.dc-table td:nth-child(3){width:20%}
+.dc-table th:nth-child(4),.dc-table td:nth-child(4){width:17%}
+.dc-foot{margin-top:2mm;font-size:8pt;text-align:center}
 </style>
 <link rel="stylesheet" href="./assets/mobile-ui.css?v=24">
 </head>
@@ -419,6 +451,7 @@ dialog::backdrop{background:#0009}
 </section>
 
 <section class="pg" id="rep">
+ <div class="card sup"><h2>বাৎসরিক দান কার্ড</h2><p class="mu">A5 কার্ডে ২০২৬ থেকে ১০ বছরের ঘর আছে। QR যার কাছে থাকবে, তিনি কার্ড যাচাই ও জমা-বাকি দেখতে পারবেন। একসঙ্গে ছাপার জন্য গ্রাম বা মহল্লা বেছে নিন। PDF নামাতে ছাপার গন্তব্যে “PDF হিসেবে সংরক্ষণ” বেছে নিন।</p><label class="fl" for="cardVillage"><span>গ্রাম বা মহল্লা</span><select id="cardVillage"><option value="">সব গ্রাম/মহল্লা</option></select></label><button class="b" id="cardPrintBtn">🖨 কার্ড ছাপুন</button></div>
  <div class="card sup"><h2>ম্যানেজিং কমিটির তালিকা</h2><p class="mu">উপদেষ্টা মণ্ডলী ও ম্যানেজিং কমিটির সব সদস্যের তালিকা CSV ফাইলে ডাউনলোড করুন। কলাম: কোড, পদবি, নাম, মোবাইল নাম্বার, রক্তের গ্রুপ, তালিকা (নমুনা CSV-র মতোই)।</p><button class="b" id="comcsv">ম্যানেজিং কমিটির তালিকা ডাউনলোড (CSV)</button></div>
  <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে CSV ফাইলে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><p class="mu" id="memcsvCount" role="status"></p><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড (CSV)</button></div>
  <div class="card"><h2>মাসভিত্তিক রিপোর্ট</h2><div class="wrap"><table id="mt"></table></div></div>
@@ -445,16 +478,11 @@ dialog::backdrop{background:#0009}
 <script type="module">
 import {initializeApp} from "./vendor/firebase-app.js";
 import {initializeAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence} from "./vendor/firebase-auth.js";
+import qrcode from "./vendor/qrcode-generator.js";
 import {onSnapshot,initializeFirestore,memoryLocalCache,persistentLocalCache,persistentMultipleTabManager,clearIndexedDbPersistence,terminate,collection,doc,getDocs,getDoc,getDocsFromServer,getDocFromServer,runTransaction as sdkTransaction,query,where,orderBy,limit,writeBatch as sdkBatch,startAfter,documentId,getCountFromServer} from "./vendor/firebase-firestore.js";
 
-const firebaseConfig={
-  apiKey:"AIzaSyBfi0WmGLn5FLP0AFaLFYT2sqyXIUENxK0",
-  authDomain:"jannatun-nayem.firebaseapp.com",
-  projectId:"jannatun-nayem",
-  storageBucket:"jannatun-nayem.firebasestorage.app",
-  messagingSenderId:"1028208152888",
-  appId:"1:1028208152888:web:4ec1690c436cdda7c071cd"
-};
+import {firebaseConfig} from "./firebase-config.js";
+import {cardTokenPattern,hashCardToken} from "./card-balance.js";
 const app=initializeApp(firebaseConfig,"cemetery-admin");
 const auth=initializeAuth(app,{persistence:[browserSessionPersistence,browserLocalPersistence]});
 const memoryStore=application=>initializeFirestore(application,{localCache:memoryLocalCache()});
@@ -482,8 +510,9 @@ const publicRevisionRef = client => doc(client,"appMaintenance","liveRevision");
 const staffRefresh = new Set(), publicRefresh = new Set(), ownRevisions = new Set();
 let staffLoaded=false,liveUnsub=null,liveTimer=0,liveGroups=null,liveIsPublic=false;
 
-function trackedWriter(client, writer){
+function trackedWriter(client, writer, bufferWrites=false){
  const staff=new Set(),visitor=new Set();
+ const operations=[],reads=new Map();
  let changed=false;
  function track(ref){
   const col=ref.parent.id;
@@ -493,18 +522,28 @@ function trackedWriter(client, writer){
   if(ref.path==="appMaintenance/publicPrivacy")visitor.add("access");
   if(ref.path==="appMaintenance/committeePrivacy")visitor.add("committee");
  }
+ function apply(method,ref,args){
+  if(bufferWrites)operations.push({method,ref,args});else writer[method](ref,...args);
+  track(ref);
+  return transaction;
+ }
  const transaction={
-  get:ref=>writer.get(ref),
-  set(ref,...args){writer.set(ref,...args);track(ref);return transaction},
-  update(ref,...args){writer.update(ref,...args);track(ref);return transaction},
-  delete(ref){writer.delete(ref);track(ref);return transaction}
+  get(ref){
+   if(!bufferWrites)return writer.get(ref);
+   if(!reads.has(ref.path))reads.set(ref.path,writer.get(ref));
+   return reads.get(ref.path);
+  },
+  set:(ref,...args)=>apply("set",ref,args),
+  update:(ref,...args)=>apply("update",ref,args),
+  delete:ref=>apply("delete",ref,[])
  };
+ function flush(){for(const {method,ref,args} of operations)writer[method](ref,...args)}
  let token="";
- function stamp(){
+ function stamp(cardsSynced=false){
   if(!changed&&!visitor.size)return;
   token=doc(collection(client,"appMaintenance")).id;
   const versions=groups=>Object.fromEntries([...groups].map(group=>[group,token]));
-  if(changed)writer.set(staffRevisionRef(client),{rev:token,...(staff.size?{groups:versions(staff)}:{})},{merge:true});
+  if(changed)writer.set(staffRevisionRef(client),{rev:token,...(staff.size?{groups:versions(staff)}:{}),...(cardsSynced?{cardsRevision:token}:{})},{merge:true});
   if(visitor.size)writer.set(publicRevisionRef(client),{rev:token,at:Date.now(),groups:versions(visitor)},{merge:true});
   ownRevisions.add(token);
   if(ownRevisions.size>100)ownRevisions.delete(ownRevisions.values().next().value);
@@ -514,7 +553,7 @@ function trackedWriter(client, writer){
   for(const group of staff)staffRefresh.add(group);
   if(staff.size)scheduleLiveLoad();
  }
- return {transaction,stamp,committed};
+ return {transaction,operations,flush,stamp,committed};
 }
 function writeBatch(client){
  const batch=sdkBatch(client),write=trackedWriter(client,batch);
@@ -522,10 +561,13 @@ function writeBatch(client){
 }
 async function runTransaction(client,fn){
  let write;
+ const canSyncCards=me?.role==="super";
  const result=await sdkTransaction(client,async tx=>{
-  write=trackedWriter(client,tx);
+  write=trackedWriter(client,tx,canSyncCards);
   const value=await fn(write.transaction);
-  write.stamp();
+  const cardsSynced=canSyncCards&&await syncPublicCards(client,write.transaction,write.operations);
+  write.flush();
+  write.stamp(cardsSynced);
   return value;
  });
  write.committed();
@@ -792,12 +834,25 @@ const RAW={
   if(col==="members")return writeMember(o);
   if(col==="transactions")return writeTransaction(o);
   if(col==="committee"&&!o.code)return createCommitteeMember(o);
-  const batch=writeBatch(db);
-  storeRecord(batch,col,o);
-  batch.set(doc(collection(db,"auditLogs")),auditRecord("put",col,o.id,{keys:Object.keys(o)}));
+  const store=writer=>{
+   storeRecord(writer,col,o);
+   writer.set(doc(collection(db,"auditLogs")),auditRecord("put",col,o.id,{keys:Object.keys(o)}));
+  };
+  if(col==="collections")return runTransaction(db,store);
+  const batch=writeBatch(db);store(batch);
   await batch.commit();
  },
- async del(col,id){if(col==="plots")return removePlot(id);if(col==="graves")return removeGrave(id);const batch=writeBatch(db);batch.delete(doc(db,col,id));if(PRIV[col])batch.delete(doc(db,col+"_private",id));if(me)batch.set(doc(collection(db,"auditLogs")),auditRecord("delete",col,id));await batch.commit()},
+ async del(col,id){
+  if(col==="plots")return removePlot(id);
+  if(col==="graves")return removeGrave(id);
+  const remove=writer=>{
+   writer.delete(doc(db,col,id));
+   if(PRIV[col])writer.delete(doc(db,col+"_private",id));
+   if(me)writer.set(doc(collection(db,"auditLogs")),auditRecord("delete",col,id));
+  };
+  if(col==="members"||col==="collections")return runTransaction(db,remove);
+  const batch=writeBatch(db);remove(batch);await batch.commit();
+ },
 
  async getPhoto(id,client){const d=await getDoc(doc(client,"grave_photos",id));return d.exists()?d.data().data:""},
  getCfg:client=>getDoc(doc(client,"settings","main")),
@@ -1663,6 +1718,7 @@ function drawView(view){
  if(admin){
   drawPend();drawPlots();fillVillages();fillVilSel();drawVil();drawColl();
   refreshCollectionMembers();drawDue();histSearch();if(viewedMember)memberHist(viewedMember,false);
+   openMemberFromHash();
  }
 }
 let currentLoad=null;
@@ -4031,11 +4087,15 @@ function memberHist(id,scroll=true){selectedHistoryKey="m:"+id;
   <h3>${bn(year)} সাল পর্যন্ত চাঁদার হিসাব</h3>
   <p>মোট ধার্য ${duesMoney(summary.due)} · জমা ${duesMoney(summary.paid)} · বাকি <b>${duesMoney(summary.balance)}</b> · অতিরিক্ত জমা ${duesMoney(summary.credit)}</p>
      ${yearTable(summary.rows)}${receiptTable(pays)}
-   <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড (CSV)</button></div>`;
+  <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড (CSV)</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
  if(scroll)showDet(html);
  else $("hdet").innerHTML=html;
  const downloadButton=$("histDownload");
  if(downloadButton)downloadButton.onclick=()=>downloadMemberHistory(id);
+ const cardButton=$("histCard");
+ if(cardButton)cardButton.onclick=()=>{const member=members.find(m=>m.id===id);if(member)void printMemberCards([member])};
+ const revokeButton=$("histRevokeCard");
+ if(revokeButton)revokeButton.onclick=()=>void revokePublicCard(id);
 }
 const stateBadge=c=>c.status==="void"?'<span class="bdg bdg-void">✕ বাতিল</span>':c.provisional?'<span class="bdg bdg-wait">◔ অপেক্ষমাণ</span>':'<span class="bdg bdg-ok">✓ পাকা</span>';
 const receiptStateText=c=>c.status==="void"?"বাতিল":c.provisional?"অপেক্ষমাণ":"পাকা";
@@ -5172,6 +5232,239 @@ async function allocateMemberIds(code,transaction){
  };
  return allocate(transaction);
 }
+/* Public card projections contain member numbers and dues data only. */
+const memberCardKey=(client,id)=>doc(client,"memberCardKeys",id);
+const publishedCard=(client,key)=>doc(client,"publicMemberCards",key);
+
+function cardProfile(member){
+ const saved=member.feeAssessment;
+ const created=new Date(Number(member.createdAt));
+ const memberFees=Object.fromEntries(Object.entries(member.amountByYear||{}).filter(([year])=>feeYear(year))
+  .map(([year,amount])=>[year,poisha(amount)]));
+ const frozenFees=Object.fromEntries(Object.entries({...saved?.amounts,...saved?.adjustments})
+  .filter(([year,amount])=>feeYear(year)&&Number.isSafeInteger(amount)&&amount>=0));
+ return {cardNo:String(midOf(member)),active:member.active!==false,defaultFee:poisha(member.amount),memberFees,frozenFees,
+  joinYear:memberJoinYear(member)||feeYear(saved?.startYear),frozenThrough:feeYear(saved?.through),
+  createdYear:member.createdAt&&Number.isFinite(+created)?yearOf(dhakaDate(created)):0};
+}
+
+function cardPayment(receipt){
+ if(!receipt?.memberId||receipt.status==="void"||receipt.provisional||String(receipt.purpose).trim()!=="চাঁদা")return null;
+ const year=duesYear(receipt),amount=poisha(receipt.amount);
+ return year&&amount?{id:receipt.memberId,year,amount}:null;
+}
+
+function mergeCardSource(before,fields){
+ return {...before,...Object.fromEntries(Object.entries(fields).map(([key,value])=>[
+  key,plainMap(value)&&Object.keys(value).length&&plainMap(before?.[key])?mergeCardSource(before[key],value):value
+ ]))};
+}
+
+function cardSourceAfter(before,operations){
+ let after=before;
+ for(const {method,args} of operations){
+  if(method==="delete")after=null;
+  else if(method==="update")after={...after,...args[0]};
+  else after=args[1]?.merge?mergeCardSource(after,args[0]):args[0];
+ }
+ return after;
+}
+
+async function syncPublicCards(client,tx,operations){
+ const sources=new Map();
+ for(const entry of operations){
+  if(!["members","collections"].includes(entry.ref.parent.id))continue;
+  const group=sources.get(entry.ref.path)||[];
+  group.push(entry);sources.set(entry.ref.path,group);
+ }
+ if(!sources.size)return false;
+ if((await tx.get(staffRevisionRef(client))).data()?.cardsEnabled!==true)return false;
+ const changes=await Promise.all([...sources.values()].map(async entries=>{
+  const ref=entries[0].ref,before=(await tx.get(ref)).data()||null;
+  return {ref,before,after:cardSourceAfter(before,entries)};
+ }));
+ const profiles=new Map(),deltas=new Map(),affected=new Set();
+ function changePayment(payment,sign){
+  if(!payment)return;
+  const years=deltas.get(payment.id)||new Map();
+  years.set(payment.year,(years.get(payment.year)||0)+payment.amount*sign);
+  deltas.set(payment.id,years);affected.add(payment.id);
+ }
+ for(const {ref,before,after} of changes){
+  if(ref.parent.id==="members"){
+   const old=before?cardProfile(before):null,next=after?cardProfile(after):null;
+   profiles.set(ref.id,next);
+   if(!sameValue(old,next))affected.add(ref.id);
+  }else{
+   const old=cardPayment(before),next=cardPayment(after);
+   if(!sameValue(old,next)){changePayment(old,-1);changePayment(next,1)}
+  }
+ }
+ await Promise.all([...affected].map(async id=>{
+  const key=(await tx.get(memberCardKey(client,id))).data();
+  if(!cardTokenPattern.test(key?.hash??""))return;
+  const ref=publishedCard(client,key.hash),stored=(await tx.get(ref)).data();
+  let profile=profiles.get(id);
+  if(!profiles.has(id)){
+   const member=(await tx.get(doc(client,"members",id))).data();
+   profile=member?cardProfile(member):null;
+  }
+  if(!profile){
+   if(stored?.active)tx.update(ref,{active:false});
+   return;
+  }
+  let ready=stored?.ready===true;
+  const paidByYear={...stored?.paidByYear};
+  for(const [year,change] of deltas.get(id)||[]){
+   const amount=(paidByYear[year]||0)+change;
+   if(!Number.isSafeInteger(amount)||amount<0){ready=false;continue}
+   if(amount)paidByYear[year]=amount;else delete paidByYear[year];
+  }
+  const next={...profile,ready,paidByYear:ready?paidByYear:{}};
+  if(!sameValue(stored,next))tx.set(ref,next);
+ }));
+ return true;
+}
+
+/* ===== বাৎসরিক দান কার্ড ===== */
+const CARD_FIRST_YEAR=2026,CARD_YEARS=10;
+const memberCardLink=token=>new URL("./card.html#c="+token,location.href).href;
+const newCardToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
+
+async function issueCardGroup(client,ids,epoch){
+ const revisionRef=staffRevisionRef(client);
+ // The receipt query is checked against the same revisions inside the card transaction.
+ for(let attempt=0;attempt<3;attempt++){
+  const before=await getDocFromServer(revisionRef);
+  const receipts=await getDocsFromServer(query(collection(client,"collections"),where("memberId","in",ids)));
+  if(before.metadata.hasPendingWrites||receipts.metadata.hasPendingWrites)throw new Error("চলতি রসিদ সার্ভারে সংরক্ষিত হলে আবার চেষ্টা করুন।");
+  const payments=indexDuesPayments(receipts.docs.map(record=>record.data()));
+  try{
+   return await runTransaction(client,async tx=>{
+    const revision=await tx.get(revisionRef),groups=revision.data()?.groups||{},old=before.data()?.groups||{};
+    if(epoch!==sessionVersion)nope();
+    if(old.members!==groups.members||old.colls!==groups.colls){
+     throw Object.assign(new Error("কার্ড তৈরির সময় হিসাব বদলেছে। আবার চেষ্টা করুন।"),{cardRetry:true});
+    }
+    const entries=await Promise.all(ids.map(async id=>{
+     const [member,key]=await Promise.all([tx.get(doc(client,"members",id)),tx.get(memberCardKey(client,id))]);
+     if(!member.exists()||member.data().active===false)return null;
+     const stored=key.data(),valid=cardTokenPattern.test(stored?.secret??"")&&stored.hash===await hashCardToken(stored.secret);
+     const secret=valid?stored.secret:newCardToken(),hash=valid?stored.hash:await hashCardToken(secret);
+     const row={...member.data(),id};
+     return {row,key:key.ref,stored,valid,secret,hash};
+    }));
+    const active=entries.filter(Boolean);
+    if(epoch!==sessionVersion)nope();
+    if(active.length&&revision.data()?.cardsEnabled!==true){
+     tx.set(revisionRef,{rev:doc(collection(client,"appMaintenance")).id,cardsEnabled:true},{merge:true});
+    }
+    for(const {row,key,stored,valid,secret,hash} of active){
+     if(!valid){
+      if(cardTokenPattern.test(stored?.hash??"")&&stored.hash!==hash)tx.delete(publishedCard(client,stored.hash));
+      tx.set(key,{secret,hash});
+     }
+     tx.set(publishedCard(client,hash),{...cardProfile(row),ready:true,paidByYear:Object.fromEntries(payments.get(row.id)||[])});
+    }
+    return active.map(({row,secret})=>({row,secret}));
+   });
+  }catch(error){if(!error.cardRetry||attempt===2)throw error}
+ }
+}
+
+async function issuePublicCards(list){
+ requireSuper();
+ const client=db,epoch=sessionVersion,ids=[...new Set(list.map(member=>member.id))],cards=[];
+ const rates=await getDocFromServer(doc(visitorDb,"publicSettings","main")).catch(error=>{
+  if(error.code==="permission-denied")return null;
+  throw error;
+ });
+ if(typeof rates?.data()?.feeSchedule!=="string"){
+  throw new Error("কার্ড ছাপার আগে সেটআপ → ব্যাকআপে ‘প্রকাশ্য রেকর্ড যাচাই’ চালিয়ে চাঁদার হার প্রকাশ করুন।");
+ }
+ for(let offset=0;offset<ids.length;offset+=12){
+  if(epoch!==sessionVersion)nope();
+  $("ovt").textContent="কার্ডের হিসাব যাচাই হচ্ছে · "+bn(offset)+" / "+bn(ids.length);
+  cards.push(...await issueCardGroup(client,ids.slice(offset,offset+12),epoch));
+ }
+ return cards;
+}
+
+async function revokePublicCard(id){
+ if(me?.role!=="super")return;
+ if(!confirm("এই কার্ডের QR বাতিল করবেন? নতুন কার্ড ছাপলে নতুন QR পাবেন।"))return;
+ const client=db,epoch=sessionVersion;
+ try{
+  const changed=await W(()=>runTransaction(client,async tx=>{
+   const key=await tx.get(memberCardKey(client,id));
+   if(epoch!==sessionVersion)nope();
+   if(!key.exists())return false;
+   const hash=key.data().hash;
+   if(cardTokenPattern.test(hash??""))tx.delete(publishedCard(client,hash));
+   tx.delete(key.ref);
+   return true;
+  }),{label:"কার্ডের QR যাচাই হচ্ছে…",ok:"কার্ডের QR যাচাই হয়েছে",fail:"কার্ডের QR বাতিল হয়নি"});
+  toast(changed?"আগের QR বাতিল হয়েছে। নতুন কার্ড ছাপলে নতুন QR তৈরি হবে।":"এই সদস্যের জন্য QR ইস্যু করা হয়নি।",changed?"ok":"info");
+ }catch(error){if(!error.shown&&!error.cancel)toast(errMsg(error),"err")}
+}
+
+function cardQrSvg(text){
+ const qr=qrcode(0,"M");qr.addData(text);qr.make();
+ return qr.createSvgTag({cellSize:4,margin:16,scalable:true});
+}
+function memberCardHtml({row:m,secret}){
+ const amount=m.amount!=null&&m.amount!==""&&Number(m.amount)>0?bn(Number(m.amount))+" ৳":"";
+ const line=(label,value)=>`<div class="dc-line"><span>${label}</span><b>${esc(value||"")}</b></div>`;
+ const rows=Array.from({length:CARD_YEARS},(_,i)=>`<tr><td>${bn(CARD_FIRST_YEAR+i)}</td><td></td><td></td><td></td><td></td></tr>`).join("");
+ return `<section class="dcard">
+  <div class="dc-bism">বিসমিল্লাহির রাহমানির রাহিম</div>
+  <div class="dc-head"><img src="./assets/cemetery-logo.png?v=24" alt=""><div><div class="dc-org">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</div><div class="dc-loc">ধুনট, বগুড়া</div></div></div>
+  <div class="dc-title">বাৎসরিক দান কার্ড</div>
+  <div class="dc-info"><div class="dc-fields">
+   ${line("সদস্যের নাম:",m.name)}${line("পিতা/স্বামী:",m.father)}${line("সদস্য আইডি:",String(midOf(m)))}
+   ${line("গ্রাম/মহল্লা:",m.village)}${line("মোবাইল নং:",m.mobile)}${line("দানের পরিমাণ:",amount)}
+  </div><div class="dc-qr">${cardQrSvg(memberCardLink(secret))}স্ক্যান করুন</div></div>
+  <table class="dc-table"><thead><tr><th>বছর</th><th>টাকা (৳)</th><th>তারিখ</th><th>রসিদ নং</th><th>আদায়কারীর সই</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="dc-foot">QR কোড স্ক্যান করে কার্ড যাচাই ও জমা-বাকি দেখা যাবে। QR ব্যক্তিগতভাবে রাখুন।</div>
+ </section>`;
+}
+async function printMemberCards(list){
+ if(!me||me.role!=="super"){toast("কার্ড ছাপা শুধু Super Admin করতে পারবেন","err");return}
+ if(!list.length){toast("ছাপার মতো সদস্য নেই","warn");return}
+ const epoch=sessionVersion;
+ let cards;
+ try{
+  if(!isSecureContext||location.protocol!=="https:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1"){
+   throw new Error("প্রকাশিত HTTPS সাইট থেকে QR কার্ড ছাপুন।");
+  }
+  cards=await W(()=>issuePublicCards(list),{label:"কার্ডের QR ও হিসাব তৈরি হচ্ছে…",ok:"কার্ড ছাপার জন্য প্রস্তুত",fail:"কার্ড প্রস্তুত হয়নি"});
+ }catch(error){if(!error.shown&&!error.cancel)toast(errMsg(error),"err");return}
+ if(epoch!==sessionVersion)return;
+ if(!cards.length){toast("ছাপার মতো সক্রিয় সদস্য নেই","warn");return}
+ document.getElementById("cardPrint")?.remove();
+ const box=document.createElement("div");box.id="cardPrint";box.innerHTML=cards.map(memberCardHtml).join("");
+ document.body.append(box);
+ await Promise.all([...box.querySelectorAll("img")].map(img=>img.complete?null:new Promise(done=>{img.onload=img.onerror=done})));
+ const done=()=>{document.body.classList.remove("printing-cards");box.remove();window.removeEventListener("afterprint",done)};
+ if(epoch!==sessionVersion){done();return}
+ window.addEventListener("afterprint",done);
+ document.body.classList.add("printing-cards");
+ setTimeout(()=>{if(epoch===sessionVersion)window.print();else done()},80);
+}
+$("cardPrintBtn").onclick=()=>{
+ const code=$("cardVillage").value;
+ const list=members.filter(m=>m.active!==false&&matchesVillageCode(m,code))
+  .sort((a,b)=>String(a.village||"").localeCompare(String(b.village||""),"bn")||(a.serial||0)-(b.serial||0));
+ void printMemberCards(list);
+};
+// QR স্ক্যান করে খোলা লিংক (#m=আইডি): অ্যাডমিন লগইন থাকলে হিস্ট্রি নিজে খোলে
+function openMemberFromHash(){
+ if(!admin)return;
+ const match=/^#m=(.+)$/.exec(location.hash);if(!match)return;
+ let id="";try{id=decodeURIComponent(match[1])}catch{return}
+ history.replaceState(null,"",location.pathname+location.search);
+ show("hist");$("hq").value=id;histSearch();
+}
 function fillMemReportVillages(){
  const select=$("memcsvVillage"),current=select.value;
  const count=code=>members.filter(m=>matchesVillageCode(m,code)).length;
@@ -5179,6 +5472,8 @@ function fillMemReportVillages(){
   villages.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} (কোড-${esc(v.code)}) — ${bn(count(v.code))} জন সদস্য</option>`).join("");
  select.value=[...select.options].some(o=>o.value===current)?current:"";
  $("memcsvCount").textContent="ডাউনলোড হবে: "+bn(count(select.value))+" জন সদস্য";
+ const cardSelect=$("cardVillage");
+ if(cardSelect){const keep=cardSelect.value;cardSelect.innerHTML=select.innerHTML;cardSelect.value=[...cardSelect.options].some(o=>o.value===keep)?keep:""}
 }
 $("memcsvVillage").onchange=fillMemReportVillages;
 function fillVilSel(){const cur=$("mv").value,kc=$("kvil").value,dc=$("dvil").value,rc=0;

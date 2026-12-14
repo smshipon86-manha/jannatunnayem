@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0c3121">
+<title>দান কার্ড যাচাই · জান্নাতুন নাঈম কবরস্থান</title>
+<link rel="icon" href="./assets/cemetery-logo-small.webp">
+<style>
+:root{color-scheme:light;--bg:#f7f5ee;--card:#fffefa;--ink:#192a22;--muted:#4f6257;--line:#d8e0d7;--green:#17543a;--tint:#e8efe6;--gold:#c69a4b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111e17;--card:#192b22;--ink:#f0f3e9;--muted:#b3c6b8;--line:#395245;--green:#a8dbb8;--tint:#21382c}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Noto Sans Bengali","Noto Sans",system-ui,sans-serif}
+header{background:#0c3121;color:#fffefa;border-bottom:3px solid var(--gold)}
+.heading,main{max-width:36rem;margin:auto;padding:1rem}
+.heading{display:flex;gap:.8rem;align-items:center}
+.heading img{width:3rem;height:3rem;background:#fffefa;border-radius:.8rem;padding:.18rem;object-fit:contain}
+.heading strong{display:block;line-height:1.35}
+.heading small{color:#f4dbad}
+h1{font-size:1.45rem;line-height:1.35;margin:.25rem 0 1rem}
+h2{font-size:1.12rem;margin:1.35rem 0 .5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem}
+.status{margin:0 0 .5rem;font-weight:700}
+.valid{display:inline-block;padding:.3rem .7rem;background:var(--tint);color:var(--green);border-radius:2rem}
+.muted{color:var(--muted);margin:.55rem 0}
+.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:1rem 0}
+.totals div{padding:.7rem;background:var(--tint);border-radius:.7rem}
+.totals span{display:block;color:var(--muted)}
+.totals strong{color:var(--green);font-size:1.15rem;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .3rem;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{color:var(--green)}
+th:nth-child(n+2),td:nth-child(n+2){text-align:right}
+.home{color:var(--green);display:inline-block;margin-top:1rem;padding:.45rem 0}
+</style>
+</head>
+<body>
+<header><div class="heading"><img src="./assets/cemetery-logo-small.webp" alt="" width="48" height="48"><div><strong>পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</strong><small>ধুনট, বগুড়া</small></div></div></header>
+<main>
+ <h1>দান কার্ড যাচাই</h1>
+ <section class="card">
+  <p id="status" class="status" role="status">কার্ড যাচাই হচ্ছে…</p>
+  <p id="number" class="muted" hidden></p>
+  <p id="message" class="muted"></p>
+  <div id="account" hidden>
+   <div class="totals"><div><span>মোট জমা</span><strong id="paid"></strong></div><div><span>মোট বাকি</span><strong id="balance"></strong></div></div>
+   <h2 id="accountTitle">বছরভিত্তিক চাঁদার হিসাব</h2>
+   <table><thead><tr><th scope="col">বছর</th><th scope="col">জমা</th><th scope="col">বাকি</th></tr></thead><tbody id="years"></tbody></table>
+  </div>
+ </section>
+ <a class="home" href="./">কবরস্থানের হোম পেজ</a>
+ <noscript>কার্ড যাচাই করতে ব্রাউজারে জাভাস্ক্রিপ্ট চালু করুন।</noscript>
+</main>
+<script type="module" src="./card-view.js"></script>
+</body>
+</html>
