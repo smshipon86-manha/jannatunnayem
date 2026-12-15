@@ -1,11 +1,11 @@
-const uiVersion=24;
-const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}-reports-search-1`;
+const uiVersion=25;
+const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}-logo-card-1`;
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
 const modules=["vendor/firebase-app.js","vendor/firebase-auth.js","vendor/firebase-firestore.js","vendor/qrcode-generator.js",
  "firebase-config.js","card-balance.js","qr-scanner.js?v=24.2"].map(path=>new URL(path,scope).href);
 const interfaceUrl=name=>new URL(`assets/${name}?v=${uiVersion}`,scope).href;
-const interfaceAssets=["mobile-ui.css","cemetery-logo-small.webp","cemetery-logo.webp"].map(interfaceUrl);
+const interfaceAssets=["mobile-ui.css","cemetery-logo-small.webp","cemetery-logo.webp","cemetery-logo-clear.png","card-design.jpg","report-watermark.png"].map(interfaceUrl);
 const assets=[shell,...modules,...interfaceAssets];
 const logoFallback=interfaceUrl("cemetery-logo.png");
 

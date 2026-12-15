@@ -155,21 +155,21 @@ dialog::backdrop{background:#0009}
 @keyframes ntMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.notice-ticker .nt-track{animation:none;padding:8px 10px;white-space:normal;display:block}.notice-ticker .nt-item{display:block;margin:0 0 4px}}
 #cardPrint{display:none}
-@page card{size:A5 portrait;margin:8mm}
+@page card{size:A5 portrait;margin:0}
 @media print{
  body.printing-cards>*:not(#cardPrint){display:none!important}
  body.printing-cards #cardPrint{display:block}
  body.printing-cards #cardPrint,body.printing-cards #cardPrint *{visibility:visible}
  body.printing-cards{background:#fff!important}
 }
-.dcard{page:card;box-sizing:border-box;color:#000;background:#fff;font-size:11pt;line-height:1.35;border:2px solid #000;outline:1px solid #000;outline-offset:-5px;padding:7mm 7mm 5mm;min-height:190mm;break-after:page;page-break-after:always}
+.dcard{page:card;box-sizing:border-box;width:148mm;height:210mm;color:#000;background:#fff url("./assets/card-design.jpg?v=25") center/100% 100% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11pt;line-height:1.3;padding:15mm 15mm 19mm;overflow:hidden;break-after:page;page-break-after:always}
 .dcard:last-child{break-after:auto;page-break-after:auto}
 .dc-bism{text-align:center;font-size:11pt;font-weight:700}
 .dc-head{display:flex;align-items:center;justify-content:center;gap:8px;margin:3px 0}
-.dc-head img{width:15mm;height:15mm;object-fit:contain}
+.dc-head img{width:19mm;height:19mm;object-fit:contain}
 .dc-org{font-size:15pt;font-weight:800;text-align:center;line-height:1.25}
 .dc-loc{text-align:center;font-size:11pt}
-.dc-title{width:max-content;margin:4px auto 6px;padding:2px 18px;border:2px solid #000;border-radius:6px;font-size:14pt;font-weight:800}
+.dc-title{width:max-content;margin:3px auto 5px;padding:2px 18px;border:2px solid #0b5d2a;border-radius:6px;font-size:14pt;font-weight:800;background:#ffffffc8}
 .dc-info{display:flex;gap:8px;align-items:flex-start}
 .dc-fields{flex:1;min-width:0}
 .dc-line{display:flex;gap:4px;align-items:baseline;margin:0 0 1.35mm}
@@ -179,8 +179,8 @@ dialog::backdrop{background:#0009}
 .dc-qr svg{width:27mm;height:27mm;display:block}
 .dc-table{width:100%;border-collapse:collapse;margin-top:3mm;table-layout:fixed}
 .dc-table th,.dc-table td{border:1px solid #000;padding:0 2px;text-align:center;font-size:10pt;white-space:normal;overflow-wrap:anywhere}
-.dc-table th{height:8mm;font-weight:700}
-.dc-table td{height:8mm}
+.dc-table th{height:7mm;font-weight:700;background:#ffffffb3}
+.dc-table td{height:7.2mm;background:#ffffff8c}
 .dc-table tr{break-inside:avoid}
 .dc-kind{display:block;font-size:7.5pt;line-height:1.05}
 .dc-table th:nth-child(1),.dc-table td:nth-child(1){width:16%}
@@ -210,14 +210,14 @@ dialog::backdrop{background:#0009}
  linear-gradient(currentColor,currentColor) 0 100%/.33rem .33rem no-repeat,
  linear-gradient(currentColor,currentColor) 100% 100%/.24rem .24rem no-repeat}
 </style>
-<link rel="stylesheet" href="./assets/mobile-ui.css?v=24">
+<link rel="stylesheet" href="./assets/mobile-ui.css?v=25">
 </head>
 <body>
 <header class="app-header">
  <div class="hd">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=24">
-   <img src="./assets/cemetery-logo.png?v=24" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
+   <source type="image/webp" srcset="./assets/cemetery-logo-small.webp?v=25">
+   <img src="./assets/cemetery-logo.png?v=25" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="128" height="128">
   </picture>
   <div class="brand-copy"><h1 id="siteName">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</h1><div id="sub">ধুনট, বগুড়া &middot; স্থাপিত ২০১৫</div></div>
   <button id="guestLogin" type="button" data-k="login" aria-label="অ্যাডমিন লগইন">লগইন</button>
@@ -380,8 +380,8 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="login" aria-labelledby="loginHeading">
  <div class="card login-card">
   <picture class="brand-mark">
-   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=24">
-   <img src="./assets/cemetery-logo.png?v=24" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
+   <source type="image/webp" srcset="./assets/cemetery-logo.webp?v=25">
+   <img src="./assets/cemetery-logo.png?v=25" alt="জান্নাতুন নাঈম কবরস্থানের লোগো" width="384" height="384" loading="lazy">
   </picture>
   <h2 id="loginHeading">অ্যাডমিন লগইন</h2>
   <p class="mu login-intro">সাধারণ লগইন এই ট্যাবেই থাকে।</p>
@@ -472,7 +472,7 @@ dialog::backdrop{background:#0009}
 <section class="pg" id="due"><div class="card"><h2>বাকি তালিকা</h2>
  <label class="un">বছর<input id="dy" type="number" min="1000" max="9999"></label>
  <p class="mu">নির্বাচিত বছর পর্যন্ত সক্রিয় সদস্যদের বাকি। জমা ও অতিরিক্ত টাকা রসিদে লেখা বছরেই ধরা হয়।</p>
- <label class="fl" for="dvil"><span>গ্রাম বা মহল্লা বাছুন</span><select id="dvil" style="margin-bottom:8px"></select></label><div><button class="ed" id="dsee">👁 দেখুন</button> <button class="b sup" id="duc">বাকির তালিকা ডাউনলোড (CSV)</button></div><div class="wrap" id="dtw" style="display:none;margin-top:10px"><table id="dut"></table></div></div></section>
+ <label class="fl" for="dvil"><span>গ্রাম বা মহল্লা বাছুন</span><select id="dvil" style="margin-bottom:8px"></select></label><div><button class="ed" id="dsee">👁 দেখুন</button> <button class="b sup" id="duc">বাকির তালিকা ডাউনলোড</button></div><div class="wrap" id="dtw" style="display:none;margin-top:10px"><table id="dut"></table></div></div></section>
 
 <section class="pg" id="fin">
  <div class="card"><h2>আয় / ব্যয় এন্ট্রি</h2>
@@ -489,9 +489,10 @@ dialog::backdrop{background:#0009}
 </section>
 
 <section class="pg" id="rep">
+ <div class="card sup"><h2>রিপোর্ট ডাউনলোডের ধরন</h2><label class="fl" for="reportFormat"><span>ফাইলের ধরন</span><select id="reportFormat"><option value="xlsx">Excel (.xlsx) — কবরস্থানের লোগোর জলছাপসহ</option><option value="csv">CSV — আবার আমদানি বা অন্য সফটওয়্যারের জন্য</option></select></label><p class="mu">সদস্য বা কমিটির তালিকা আবার এই সাইটে আমদানি করতে চাইলে CSV বেছে নিন। এই বাছাই সব রিপোর্ট ডাউনলোডে (সদস্য, কমিটি, লেনদেন, বাকি, হিস্ট্রি) প্রযোজ্য।</p></div>
  <div class="card sup"><h2>বাৎসরিক দান কার্ড</h2><p class="mu">A5 কার্ডে ২০২৬ থেকে ১০ বছরের ঘর আছে। QR যার কাছে থাকবে, তিনি কার্ড যাচাই ও জমা-বাকি দেখতে পারবেন। একসঙ্গে ছাপার জন্য গ্রাম বা মহল্লা বেছে নিন। PDF নামাতে ছাপার গন্তব্যে “PDF হিসেবে সংরক্ষণ” বেছে নিন।</p><label class="fl" for="cardVillage"><span>গ্রাম বা মহল্লা</span><select id="cardVillage"><option value="">সব গ্রাম/মহল্লা</option></select></label><button class="b" id="cardPrintBtn">🖨 কার্ড ছাপুন</button></div>
- <div class="card sup"><h2>ম্যানেজিং কমিটির তালিকা</h2><p class="mu">উপদেষ্টা মণ্ডলী ও ম্যানেজিং কমিটির সব সদস্যের তালিকা CSV ফাইলে ডাউনলোড করুন। কলাম: কোড, পদবি, নাম, মোবাইল নাম্বার, রক্তের গ্রুপ, তালিকা (নমুনা CSV-র মতোই)।</p><button class="b" id="comcsv">ম্যানেজিং কমিটির তালিকা ডাউনলোড (CSV)</button></div>
- <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে CSV ফাইলে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><p class="mu" id="memcsvCount" role="status"></p><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড (CSV)</button></div>
+ <div class="card sup"><h2>ম্যানেজিং কমিটির তালিকা</h2><p class="mu">উপদেষ্টা মণ্ডলী ও ম্যানেজিং কমিটির সব সদস্যের তালিকা ডাউনলোড করুন। কলাম: কোড, পদবি, নাম, মোবাইল নাম্বার, রক্তের গ্রুপ, তালিকা (নমুনা CSV-র মতোই)।</p><button class="b" id="comcsv">ম্যানেজিং কমিটির তালিকা ডাউনলোড</button></div>
+ <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><p class="mu" id="memcsvCount" role="status"></p><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড</button></div>
  <div class="card"><h2>মাসভিত্তিক রিপোর্ট</h2><div class="wrap"><table id="mt"></table></div></div>
  <div class="card"><h2>খাতভিত্তিক সারাংশ</h2><div class="wrap"><table id="ct"></table></div>
  <br><button class="b sup" id="csv">CSV ডাউনলোড (লেনদেন)</button></div>
@@ -2176,7 +2177,95 @@ function dl(name,text,type){const a=document.createElement("a");const u=URL.crea
 const csvCell=v=>{let x=String(v??"");if(/^[\s]*[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
 const csvText=rows=>"\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\n");
 const memberReportTitle="সদস্য তালিকা",committeeReportTitle="ম্যানেজিং কমিটির তালিকা";
+/* ===== Excel (.xlsx) রিপোর্ট: লোগোর জলছাপসহ ===== */
+let reportFormat="xlsx";
+try{const saved=localStorage.getItem("reportFormat");if(saved==="csv"||saved==="xlsx")reportFormat=saved}catch{}
+const xmlText=v=>String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xlCol=index=>{let name="",n=index+1;while(n>0){const r=(n-1)%26;name=String.fromCharCode(65+r)+name;n=Math.floor((n-1)/26)}return name};
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+ const enc=new TextEncoder(),now=new Date();
+ const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+ const parts=[],central=[];let offset=0;
+ for(const file of files){
+  const name=enc.encode(file.name),data=file.data,crc=crc32(data);
+  const local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);lv.setUint16(10,time,true);lv.setUint16(12,date,true);
+  lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);local.set(name,30);
+  const head=new Uint8Array(46+name.length),hv=new DataView(head.buffer);
+  hv.setUint32(0,0x02014b50,true);hv.setUint16(4,20,true);hv.setUint16(6,20,true);hv.setUint16(8,0,true);hv.setUint16(10,0,true);hv.setUint16(12,time,true);hv.setUint16(14,date,true);
+  hv.setUint32(16,crc,true);hv.setUint32(20,data.length,true);hv.setUint32(24,data.length,true);hv.setUint16(28,name.length,true);hv.setUint32(42,offset,true);head.set(name,46);
+  parts.push(local,data);central.push(head);offset+=local.length+data.length;
+ }
+ const centralSize=central.reduce((a,p)=>a+p.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+ const out=new Uint8Array(offset+centralSize+22);let at=0;
+ for(const p of [...parts,...central,end]){out.set(p,at);at+=p.length}
+ return out;
+}
+function buildReportXlsx(heading,rows,watermark){
+ const enc=new TextEncoder(),columns=Math.max(1,...heading.map(()=>1),...rows.map(r=>r.length));
+ const widths=Array.from({length:columns},()=>8);
+ rows.forEach(row=>row.forEach((v,i)=>{const len=[...String(v??"")].length;widths[i]=Math.min(46,Math.max(widths[i],len*1.25+2))}));
+ const cell=(ref,value,style)=>{
+  if(typeof value==="number"&&Number.isFinite(value))return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+  const text=String(value??"");
+  return text===""?`<c r="${ref}" s="${style}"/>`:`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlText(text)}</t></is></c>`;
+ };
+ let rowNo=0,body="";const merges=[];
+ heading.forEach((text,index)=>{
+  rowNo++;
+  const style=index===0?1:2,last=xlCol(columns-1);
+  body+=`<row r="${rowNo}">${cell("A"+rowNo,text,style)}${Array.from({length:columns-1},(_,i)=>cell(xlCol(i+1)+rowNo,"",style)).join("")}</row>`;
+  if(columns>1)merges.push(`<mergeCell ref="A${rowNo}:${last}${rowNo}"/>`);
+ });
+ rowNo++;body+=`<row r="${rowNo}"/>`;
+ rows.forEach((row,index)=>{
+  rowNo++;
+  const style=index===0?3:4;
+  body+=`<row r="${rowNo}">${Array.from({length:columns},(_,i)=>cell(xlCol(i)+rowNo,row[i],style)).join("")}</row>`;
+ });
+ const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w.toFixed(1)}" customWidth="1"/>`).join("");
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${xlCol(columns-1)}${rowNo}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>`:""}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${watermark?'<picture r:id="rId1"/>':""}</worksheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF8AA394"/></left><right style="thin"><color rgb="FF8AA394"/></right><top style="thin"><color rgb="FF8AA394"/></top><bottom style="thin"><color rgb="FF8AA394"/></bottom><diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FF0B5D2A"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const files=[
+  {name:"[Content_Types].xml",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${watermark?'<Default Extension="png" ContentType="image/png"/>':""}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`)},
+  {name:"_rels/.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)},
+  {name:"xl/workbook.xml",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>`)},
+  {name:"xl/_rels/workbook.xml.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)},
+  {name:"xl/styles.xml",data:enc.encode(styles)},
+  {name:"xl/worksheets/sheet1.xml",data:enc.encode(sheet)}
+ ];
+ if(watermark){
+  files.push({name:"xl/worksheets/_rels/sheet1.xml.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>`)});
+  files.push({name:"xl/media/image1.png",data:watermark});
+ }
+ return zipStore(files);
+}
+async function downloadReportXlsx(filename,title,rows,details=""){
+ const columns=rows.reduce((width,row)=>Math.max(width,row.length),1);
+ const address=$("sub").textContent.split("·")[0].trim();
+ const heading=[$("siteName").textContent.trim(),address,title,details].filter(Boolean);
+ let watermark=null;
+ try{
+  const response=await fetch("./assets/report-watermark.png?v=25");
+  if(response.ok)watermark=new Uint8Array(await response.arrayBuffer());
+ }catch{watermark=null}
+ const bytes=buildReportXlsx(heading,rows,watermark);
+ dl(filename,bytes,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+ if(!watermark)toast("লোগোর জলছাপ যুক্ত করা যায়নি, বাকি রিপোর্ট ঠিক আছে","warn");
+ void columns;
+}
 function downloadReportCsv(filename,title,rows,details=""){
+ if(reportFormat==="xlsx"){void downloadReportXlsx(filename.replace(/\.csv$/i,".xlsx"),title,rows,details);return}
  const columns=rows.reduce((width,row)=>Math.max(width,row.length),1);
  const address=$("sub").textContent.split("·")[0].trim();
  const heading=[$("siteName").textContent.trim(),address,title,details].filter(Boolean)
@@ -4415,7 +4504,7 @@ function memberHist(id,scroll=true){selectedHistoryKey="m:"+id;
   <h3>${bn(year)} সাল পর্যন্ত চাঁদার হিসাব</h3>
   <p>মোট ধার্য ${duesMoney(summary.due)} · জমা ${duesMoney(summary.paid)} · বাকি <b>${duesMoney(summary.balance)}</b> · অতিরিক্ত জমা ${duesMoney(summary.credit)}</p>
      ${yearTable(summary.rows)}${receiptTable(pays,words)}
-  <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড (CSV)</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
+  <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
  if(scroll)showDet(html);
  else $("hdet").innerHTML=html;
  const downloadButton=$("histDownload");
@@ -4456,7 +4545,7 @@ function downloadMemberHistory(id){
 $("hy").oninput=()=>{if(viewedMember)memberHist(viewedMember,false)};
 function outHist(name,mobile,scroll=true){selectedHistoryKey="o:"+name+"|"+(mobile||"");viewedMember=null;const pays=colls.filter(c=>!c.memberId&&c.payerName==name&&(c.mobile||"")==(mobile||"")).sort(byRecent);
  const words=memberSearchWords($("hq").value),mark=memberSearchMarker({name,mobile},words,outsideSearchFields);
- const html=`<h2>${mark(name)} <span class="mu" style="font-size:14px">(বাইরের ব্যক্তি)</span></h2><p class="mu">মোবাইল: ${mark(mobile,"phone")||"—"}</p>`+receiptTable(pays,words)+`<div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই ব্যক্তির হিস্ট্রি ডাউনলোড (CSV)</button></div>`;
+ const html=`<h2>${mark(name)} <span class="mu" style="font-size:14px">(বাইরের ব্যক্তি)</span></h2><p class="mu">মোবাইল: ${mark(mobile,"phone")||"—"}</p>`+receiptTable(pays,words)+`<div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই ব্যক্তির হিস্ট্রি ডাউনলোড</button></div>`;
  if(scroll)showDet(html);else $("hdet").innerHTML=html;
  const downloadButton=$("histDownload");
  if(downloadButton)downloadButton.onclick=()=>{
@@ -4997,7 +5086,8 @@ $("noticeForm").onsubmit=async e=>{e.preventDefault();
 };
 
 /* ===== কমিটি ও দাতা ===== */
-const dSorted=()=>[...donors].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const donorAmount=d=>parseFloat(eng(String(d.value??"")).replace(/,/g,""))||0;
+const dSorted=()=>[...donors].sort((a,b)=>(a.kind===b.kind?0:a.kind==="জমি"?-1:1)||donorAmount(b)-donorAmount(a)||(a.createdAt||0)-(b.createdAt||0));
 function listPhoto(value,name="",avatar=false){
  const src=safeSrc(value);
  if(!src)return "";
@@ -5900,7 +5990,7 @@ function printedCardPage(m,qr,rows,page,total){
  const pageLabel=total>1?` · পৃষ্ঠা ${bn(page)} / ${bn(total)}`:"";
  return `<section class="dcard">
   <div class="dc-bism">বিসমিল্লাহির রাহমানির রাহিম</div>
-  <div class="dc-head"><img src="./assets/cemetery-logo.png?v=24" alt=""><div><div class="dc-org">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</div><div class="dc-loc">ধুনট, বগুড়া</div></div></div>
+  <div class="dc-head"><img src="./assets/cemetery-logo-clear.png?v=25" alt=""><div><div class="dc-org">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</div><div class="dc-loc">ধুনট, বগুড়া</div></div></div>
   <div class="dc-title">বাৎসরিক দান কার্ড</div>
   <div class="dc-info"><div class="dc-fields">
    ${line("সদস্যের নাম:",m.name)}${line("পিতা/স্বামী:",m.father)}${line("সদস্য আইডি:",String(midOf(m)))}
@@ -5933,6 +6023,7 @@ async function printMemberCards(list){
  const box=document.createElement("div");box.id="cardPrint";box.innerHTML=cards.map(memberCardHtml).join("");
  document.body.append(box);
  await Promise.all([...box.querySelectorAll("img")].map(img=>img.complete?null:new Promise(done=>{img.onload=img.onerror=done})));
+ await new Promise(done=>{const design=new Image();design.onload=design.onerror=done;design.src="./assets/card-design.jpg?v=25"});
  const done=()=>{document.body.classList.remove("printing-cards");box.remove();window.removeEventListener("afterprint",done)};
  if(epoch!==sessionVersion){done();return}
  window.addEventListener("afterprint",done);
@@ -5963,6 +6054,8 @@ function fillMemReportVillages(){
  const cardSelect=$("cardVillage");
  if(cardSelect){const keep=cardSelect.value;cardSelect.innerHTML=select.innerHTML;cardSelect.value=[...cardSelect.options].some(o=>o.value===keep)?keep:""}
 }
+$("reportFormat").value=reportFormat;
+$("reportFormat").onchange=()=>{reportFormat=$("reportFormat").value==="csv"?"csv":"xlsx";try{localStorage.setItem("reportFormat",reportFormat)}catch{}};
 $("memcsvVillage").onchange=fillMemReportVillages;
 function fillVilSel(){const cur=$("mv").value,kc=$("kvil").value,dc=$("dvil").value,rc=0;
   fillMemReportVillages();
