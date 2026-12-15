@@ -6,17 +6,17 @@ async function loadQrDecoder(){
 
 export function createQrScanner(dialog){
  const title=dialog.querySelector("#qrScanTitle"),status=dialog.querySelector("#qrScanStatus");
- const video=dialog.querySelector("video"),camera=dialog.querySelector("#qrStartCamera");
+ const view=dialog.querySelector("#qrCameraView"),video=dialog.querySelector("video");
+ const camera=dialog.querySelector("#qrStartCamera");
  const file=dialog.querySelector("#qrScanFile"),photo=dialog.querySelector("#qrChoosePhoto");
- const link=dialog.querySelector("#qrScanLink"),apply=dialog.querySelector("#qrOpenLink");
  const canvas=document.createElement("canvas"),context=canvas.getContext("2d",{willReadFrequently:true});
- const initialMessage="QR ক্যামেরার সামনে ধরুন, ছবি বাছুন বা কার্ডের লিংক দিন।";
  let session=null,stream=null,frame=0,cameraRun=0,reading=false,starting=false;
 
  function setMessage(message){status.textContent=message}
  function setButtons(){
-  camera.disabled=reading||starting||!!stream;
-  photo.disabled=apply.disabled=link.disabled=reading;
+  camera.hidden=!!stream;
+  camera.disabled=reading||starting;
+  photo.disabled=reading;
  }
  function stopCamera(){
   cameraRun++;
@@ -58,7 +58,7 @@ export function createQrScanner(dialog){
      const result=readImage(video,video.videoWidth,video.videoHeight,decode);
      if(result){void accept(result);return}
     }catch{
-     stopCamera();setMessage("ক্যামেরার QR পড়া যায়নি। আবার চালু করুন বা ছবি বাছুন।");return;
+     stopCamera();setMessage("QR পড়া যায়নি। আবার স্ক্যান করুন বা গ্যালারি থেকে ছবি নিন।");return;
     }
    }
    frame=requestAnimationFrame(scan);
@@ -66,8 +66,9 @@ export function createQrScanner(dialog){
   frame=requestAnimationFrame(scan);
  }
  camera.onclick=async()=>{
+  view.hidden=false;
   if(!navigator.mediaDevices?.getUserMedia){
-   setMessage("ক্যামেরার জন্য প্রকাশিত HTTPS সাইট খুলুন, অথবা QR ছবি বাছুন।");return;
+   setMessage("ক্যামেরার জন্য HTTPS সাইট খুলুন, অথবা গ্যালারি থেকে ছবি নিন।");return;
   }
   const run=++cameraRun;
   starting=true;setButtons();setMessage("ক্যামেরা চালু হচ্ছে…");
@@ -78,16 +79,18 @@ export function createQrScanner(dialog){
    await video.play();
    const decode=await loadQrDecoder();
    if(run!==cameraRun||!dialog.open)return;
+   const focusGallery=document.activeElement===camera;
    starting=false;setButtons();setMessage("কার্ডের QR ক্যামেরার সামনে ধরুন।");
+   if(focusGallery)photo.focus({preventScroll:true});
    scanFrames(decode,run);
   }catch(error){
    if(run!==cameraRun||!dialog.open)return;
    stopCamera();
-   setMessage(error.name==="NotAllowedError"?"ব্রাউজারের ক্যামেরা অনুমতি দিন অথবা QR ছবি বাছুন।":
-    "ক্যামেরা চালু করা যায়নি। QR ছবি বাছুন বা লিংক ব্যবহার করুন।");
+   setMessage(error.name==="NotAllowedError"?"ক্যামেরার অনুমতি দিন, অথবা গ্যালারি থেকে QR ছবি নিন।":
+    "ক্যামেরা চালু করা যায়নি। গ্যালারি থেকে QR ছবি নিন।");
   }
  };
- photo.onclick=()=>{stopCamera();setMessage(initialMessage);file.click()};
+ photo.onclick=()=>{stopCamera();setMessage("গ্যালারি থেকে কার্ডের QR ছবি নিন।");file.click()};
  file.onchange=async()=>{
   const imageFile=file.files?.[0],current=session;
   file.value="";
@@ -100,33 +103,27 @@ export function createQrScanner(dialog){
    const [decode]=await Promise.all([loadQrDecoder(),image.decode()]);
    if(current!==session||!dialog.open)return;
    result=readImage(image,image.naturalWidth,image.naturalHeight,decode);
-   if(!result)setMessage("এই ছবিতে QR পড়া যায়নি। পুরো QR দেখা যায় এমন পরিষ্কার ছবি বাছুন।");
+   if(!result)setMessage("এই ছবিতে QR পড়া যায়নি। পুরো QR দেখা যায় এমন পরিষ্কার ছবি নিন।");
   }catch{
-   if(current===session&&dialog.open)setMessage("ছবি পড়া যায়নি। আবার ছবি বাছুন বা লিংক ব্যবহার করুন।");
+   if(current===session&&dialog.open)setMessage("ছবি পড়া যায়নি। গ্যালারি থেকে আবার ছবি নিন।");
   }finally{
    URL.revokeObjectURL(url);
    if(current===session){reading=false;setButtons()}
   }
   if(result&&current===session&&dialog.open)void accept(result);
  };
- function submitLink(){
-  const value=link.value.trim();
-  if(value)void accept(value);else{setMessage("কার্ডের QR লিংক দিন।");link.focus()}
- }
- apply.onclick=submitLink;
- link.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing){event.preventDefault();submitLink()}});
  dialog.querySelector("#qrClose").onclick=()=>dialog.close();
  dialog.addEventListener("close",()=>{
   if(dialog.open)return;
-  session=null;reading=false;stopCamera();link.value="";file.value="";canvas.width=canvas.height=1;
+  session=null;reading=false;stopCamera();view.hidden=true;file.value="";canvas.width=canvas.height=1;
  });
  window.addEventListener("pagehide",stopCamera);
  document.addEventListener("visibilitychange",()=>{
-  if(document.hidden&&(stream||starting)){stopCamera();setMessage(initialMessage)}
+  if(document.hidden&&(stream||starting)){stopCamera();setMessage("আবার স্ক্যান করুন বা গ্যালারি থেকে ছবি নিন।")}
  });
  return function open(options){
   if(dialog.open)return;
   session=options;reading=false;title.textContent=options.title;
-  link.value="";setMessage(initialMessage);setButtons();dialog.showModal();
+  stopCamera();view.hidden=true;file.value="";setMessage("");dialog.showModal();
  };
 }
