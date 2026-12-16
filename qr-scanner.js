@@ -125,5 +125,8 @@ export function createQrScanner(dialog){
   if(dialog.open)return;
   session=options;reading=false;title.textContent=options.title;
   stopCamera();view.hidden=true;file.value="";setMessage("");dialog.showModal();
+  options.onOpen?.({stopCamera});
+  // এক ক্লিকেই ক্যামেরা চালু: আলাদা "স্ক্যান করুন" বাটন চাপতে হয় না
+  if(options.autoStart!==false)queueMicrotask(()=>{if(dialog.open&&session===options&&!stream&&!starting&&!reading)camera.click()});
  };
 }

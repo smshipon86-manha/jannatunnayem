@@ -16,14 +16,14 @@ function showStatus(text,message="",valid=false){
 }
 
 async function openCard(){
- const token=/^#c=(.+)$/.exec(location.hash)?.[1];
- if(!cardTokenPattern.test(token??"")){
+ const token=/^#c=(.+)$/.exec(location.hash)?.[1],directKey=/^#h=([0-9a-f]{64})$/.exec(location.hash)?.[1];
+ if(!directKey&&!cardTokenPattern.test(token??"")){
   showStatus("কার্ডের কোড পাওয়া যায়নি","ছাপা কার্ডের QR কোডটি স্ক্যান করুন।");return;
  }
  const db=initializeFirestore(initializeApp(firebaseConfig,"cemetery-card"),{localCache:memoryLocalCache()});
  let card;
  try{
-  const key=await hashCardToken(token);
+  const key=directKey||await hashCardToken(token);
   const snapshot=await getDocFromServer(doc(db,"publicMemberCards",key));
   card=snapshot.data();
  }catch(error){
@@ -47,6 +47,11 @@ async function openCard(){
   const settings=(await getDocFromServer(doc(db,"publicSettings","main"))).data();
   if(!settings)throw new Error("General fee schedule is unavailable");
   const fees=JSON.parse(settings.feeSchedule||"{}");
+  const hasRate=card.defaultFee>0||Object.keys(card.memberFees||{}).length>0||Object.keys(card.frozenFees||{}).length>0||Object.keys(fees||{}).length>0;
+  if(!hasRate){
+   $("message").textContent="এই সদস্যের চাঁদার হার এখনো নির্ধারণ করা হয়নি। হার ঠিক হলে হিসাব এখানে দেখা যাবে। প্রয়োজনে কবরস্থান কার্যালয়ে যোগাযোগ করুন।";
+   return;
+  }
   const account=summarizeCardBalance(card,fees,through);
   $("paid").textContent=money(account.paid);
   $("balance").textContent=money(account.balance);
