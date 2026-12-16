@@ -162,7 +162,10 @@ dialog::backdrop{background:#0009}
  body.printing-cards #cardPrint,body.printing-cards #cardPrint *{visibility:visible}
  body.printing-cards{background:#fff!important}
 }
-.dcard{page:card;box-sizing:border-box;width:148mm;height:210mm;color:#000;background:#fff url("./assets/card-design.jpg?v=26") center/100% 100% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11pt;line-height:1.3;padding:15mm 15mm 19mm;overflow:hidden;break-after:page;page-break-after:always}
+.dcard{page:card;box-sizing:border-box;width:148mm;height:210mm;color:#000;background:#fff;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11pt;line-height:1.3;padding:15mm 15mm 19mm;overflow:hidden;break-after:page;page-break-after:always}
+.dc-bg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.dcard>*:not(.dc-bg){position:relative;z-index:1}
+#cardPrint,#cardPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact}
 .dcard:last-child{break-after:auto;page-break-after:auto}
 .dc-bism{text-align:center;font-size:11pt;font-weight:700}
 .dc-head{display:flex;align-items:center;justify-content:center;gap:8px;margin:3px 0}
@@ -4120,22 +4123,22 @@ async function publicLookupGet(collectionName,key){
 $("lkAccount").onsubmit=async event=>{
  event.preventDefault();
  const id=lookupId($("lkId").value),mobile=lookupMobile($("lkMobile").value);
- if(!id||!mobile){lookupMessage("সদস্য আইডি ও ১১ সংখ্যার মোবাইল নম্বর, দুটোই লিখুন।");return}
+ if(!id||!mobile){lookupMessage("সদস্য আইডি ও ১১ সংখ্যার মোবাইল নম্বর, দুটোই লিখুন।");release();return}
  lookupMessage("খোঁজা হচ্ছে…");
  try{
   const found=await publicLookupGet("publicCardLookup",await lookupAccountKey(id,mobile));
-  if(!cardTokenPattern.test(found?.hash??"")){lookupMessage(lookupFailed);return}
+  if(!cardTokenPattern.test(found?.hash??"")){lookupMessage(lookupFailed);release();return}
   location.assign(new URL("./card.html#h="+found.hash,location.href).href);
- }catch(error){lookupMessage(errMsg(error))}
+ }catch(error){lookupMessage(errMsg(error))}finally{release()}
 };
 $("lkReceipt").onsubmit=async event=>{
  event.preventDefault();
  const no=receiptNormal($("lkNo").value);
- if(!no){lookupMessage("রসিদ নম্বর লিখুন।");return}
+ if(!no){lookupMessage("রসিদ নম্বর লিখুন।");release();return}
  lookupMessage("খোঁজা হচ্ছে…");
  try{
   const row=await publicLookupGet("publicReceipts",await lookupReceiptKey(no));
-  if(!row||typeof row.no!=="string"){lookupMessage(lookupFailed);return}
+  if(!row||typeof row.no!=="string"){lookupMessage(lookupFailed);release();return}
   const box=document.createElement("div"),table=document.createElement("table");
   const state={ok:["bdg bdg-ok","✓ পাকা রসিদ"],void:["bdg bdg-void","✕ বাতিল রসিদ"],pending:["bdg bdg-wait","◔ অপেক্ষমাণ"]}[row.status]||["bdg bdg-wait","—"];
   const entries=[["রসিদ নম্বর",row.no],["তারিখ",row.date||"—"],["নাম (আংশিক)",row.name||"—"],["উদ্দেশ্য",row.purpose||"—"],["চাঁদার বছর",row.year?bn(row.year):"—"],["টাকা","৳ "+new Intl.NumberFormat("bn-BD").format((row.amount||0)/100)]];
@@ -4143,7 +4146,7 @@ $("lkReceipt").onsubmit=async event=>{
   const badge=document.createElement("span");badge.className=state[0];badge.textContent=state[1];
   const tr=table.insertRow();tr.insertCell().textContent="অবস্থা";tr.insertCell().append(badge);
   box.append(table);$("lkResult").replaceChildren(box);
- }catch(error){lookupMessage(errMsg(error))}
+ }catch(error){lookupMessage(errMsg(error))}finally{release()}
 };
 const lkPanes=name=>{
  $("lkAccountPane").hidden=name!=="account";$("lkReceiptPane").hidden=name!=="receipt";
@@ -5900,8 +5903,14 @@ async function memberLookupKey(member){
  return id&&mobile?lookupAccountKey(id,mobile):"";
 }
 function maskReceiptName(value){
- const words=String(value??"").trim().split(/\s+/).filter(Boolean);
- return words.map((word,index)=>words.length>1&&index===words.length-1?word:[...word][0]+"…").join(" ").slice(0,60);
+ const words=String(value??"").trim().split(/\s+/).filter(Boolean),last=words.length-1;
+ const part=(word,keep)=>{const chars=[...word];return chars.length>keep?chars.slice(0,keep).join("")+"…":word};
+ const out=words.map((word,index)=>{
+  if(words.length===1)return part(word,3);
+  if(index===0||index===last)return index===last&&words.length===2?part(word,2):word;
+  return part(word,1);
+ });
+ return out.join(" ").slice(0,60);
 }
 function publicReceiptDoc(row){
  if(!row||typeof row.receipt!=="string"||!receiptNormal(row.receipt))return null;
@@ -6121,7 +6130,7 @@ function printedCardPage(m,qr,rows,page,total){
   `<td>${duesMoney(r.paid)}${r.kind==="দান"?'<small class="dc-kind">দান</small>':""}</td><td>${esc(r.date||"—")}</td><td>${esc(r.receipt||"—")}</td>`:
   "<td></td><td></td><td></td>")+"<td></td></tr>").join("");
  const pageLabel=total>1?` · পৃষ্ঠা ${bn(page)} / ${bn(total)}`:"";
- return `<section class="dcard">
+ return `<section class="dcard"><img class="dc-bg" src="./assets/card-design.jpg?v=26" alt="">
   <div class="dc-bism">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="dc-head"><img src="./assets/cemetery-logo-clear.png?v=26" alt=""><div><div class="dc-org">পশ্চিম ভরণশাহী জান্নাতুন নাঈম কবরস্থান</div><div class="dc-loc">ধুনট, বগুড়া</div></div></div>
   <div class="dc-title">বাৎসরিক দান কার্ড</div>
