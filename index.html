@@ -494,7 +494,7 @@ dialog::backdrop{background:#0009}
 </section>
 
 <section class="pg" id="rep">
- <div class="card sup"><h2>বাৎসরিক দান কার্ড</h2><p class="mu">A5 কার্ডে ২০২৬ থেকে ১০ বছরের ঘর আছে। QR যার কাছে থাকবে, তিনি কার্ড যাচাই ও জমা-বাকি দেখতে পারবেন। একসঙ্গে ছাপার জন্য গ্রাম বা মহল্লা বেছে নিন। PDF নামাতে ছাপার গন্তব্যে “PDF হিসেবে সংরক্ষণ” বেছে নিন।</p><label class="fl" for="cardVillage"><span>গ্রাম বা মহল্লা</span><select id="cardVillage"><option value="">সব গ্রাম/মহল্লা</option></select></label><button class="b" id="cardPrintBtn">🖨 কার্ড ছাপুন</button></div>
+ <div class="card sup"><h2>বাৎসরিক দান কার্ড</h2><p class="mu">A5 কার্ডে ২০২৬ থেকে ১০ বছরের ঘর আছে। QR যার কাছে থাকবে, তিনি কার্ড যাচাই ও জমা-বাকি দেখতে পারবেন। একসঙ্গে ছাপার জন্য গ্রাম বা মহল্লা বেছে নিন। PDF নামাতে ছাপার গন্তব্যে “PDF হিসেবে সংরক্ষণ” বেছে নিন।</p><label class="fl" for="cardVillage"><span>গ্রাম বা মহল্লা</span><select id="cardVillage"><option value="">সব গ্রাম/মহল্লা</option></select></label><button class="b" id="cardPrintBtn">🖨 কার্ড ছাপুন</button> <button class="b" id="cardPdfBtn">🎨 রঙিন PDF ডাউনলোড</button></div>
  <div class="card sup"><h2>পাবলিক হিসাব ও রসিদ অনুসন্ধান</h2><p class="mu">সাধারণ মানুষ পাবলিক মেনুর “হিসাব দেখুন” থেকে সদস্য আইডি ও মোবাইল নম্বর (দুটোই) দিয়ে নিজের হিসাব, এবং রসিদ নম্বর দিয়ে রসিদ (নামের আংশিক সহ) দেখতে পারবেন। প্রথমবার এই বাটন চাপুন; এরপর নতুন রসিদ, বাতিল বা সদস্যের বদল নিজে থেকে হালনাগাদ হবে। সব সদস্য ও রসিদ ধরে কয়েক মিনিট লাগতে পারে। চাঁদার হার আগে সেটআপ → ব্যাকআপ থেকে প্রকাশ করা থাকতে হবে।</p><button class="b" id="lookupPrepare">পাবলিক অনুসন্ধান প্রস্তুত/হালনাগাদ করুন</button><p class="mu" id="lookupStatus" role="status"></p></div>
  <div class="card sup"><h2>ম্যানেজিং কমিটির তালিকা</h2><p class="mu">উপদেষ্টা মণ্ডলী ও ম্যানেজিং কমিটির সব সদস্যের তালিকা ডাউনলোড করুন। কলাম: কোড, পদবি, নাম, মোবাইল নাম্বার, রক্তের গ্রুপ, তালিকা (নমুনা CSV-র মতোই)।</p><button class="b" id="comcsv">ম্যানেজিং কমিটির তালিকা ডাউনলোড</button></div>
  <div class="card sup"><h2>সদস্য তালিকা</h2><p class="mu">সব গ্রাম/মহল্লার সদস্য একসাথে, অথবা একটি গ্রাম/মহল্লা বেছে আলাদা করে ডাউনলোড করুন। গ্রামের নামের সাথে কোড লেখা থাকবে।</p><label class="fl" for="memcsvVillage"><span>গ্রাম বা মহল্লা</span><select id="memcsvVillage"><option value="">সব গ্রাম/মহল্লা একসাথে</option></select></label><p class="mu" id="memcsvCount" role="status"></p><button class="b" id="memcsv">সদস্য তালিকা ডাউনলোড</button></div>
@@ -4573,11 +4573,13 @@ function memberHist(id,scroll=true){selectedHistoryKey="m:"+id;
   <h3>${bn(year)} সাল পর্যন্ত চাঁদার হিসাব</h3>
   <p>মোট ধার্য ${duesMoney(summary.due)} · জমা ${duesMoney(summary.paid)} · বাকি <b>${duesMoney(summary.balance)}</b> · অতিরিক্ত জমা ${duesMoney(summary.credit)}</p>
      ${yearTable(summary.rows)}${receiptTable(pays,words)}
-  <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
+  <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="b" id="histCardPdf">🎨 রঙিন PDF</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
  if(scroll)showDet(html);
  else $("hdet").innerHTML=html;
  const downloadButton=$("histDownload");
  if(downloadButton)downloadButton.onclick=()=>downloadMemberHistory(id);
+ const pdfButton=$("histCardPdf");
+ if(pdfButton)pdfButton.onclick=()=>{const member=members.find(m=>m.id===id);if(member)void printMemberCards([member],{pdf:true})};
  const cardButton=$("histCard");
  if(cardButton)cardButton.onclick=()=>{const member=members.find(m=>m.id===id);if(member)void printMemberCards([member])};
  const revokeButton=$("histRevokeCard");
@@ -6148,7 +6150,59 @@ function memberCardHtml({row,secret,receipts}){
  return Array.from({length:pages},(_,index)=>printedCardPage(row,qr,
   rows.slice(index*CARD_ROWS_PER_PAGE,(index+1)*CARD_ROWS_PER_PAGE),index+1,pages)).join("");
 }
-async function printMemberCards(list){
+/* ===== রঙিন PDF: ছাপার ডায়ালগ ছাড়াই কার্ড (সবসময় রঙিন) ===== */
+const blobDataUrl=blob=>new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)});
+async function inlineCardImages(root){
+ for(const img of root.querySelectorAll("img")){
+  const response=await fetch(img.getAttribute("src"));
+  img.setAttribute("src",await blobDataUrl(await response.blob()));
+ }
+}
+function cardStyleText(){
+ let css="";
+ for(const sheet of document.styleSheets){
+  let rules;try{rules=sheet.cssRules}catch{continue}
+  for(const rule of rules)if(rule.type===CSSRule.STYLE_RULE&&/(^|[\s,>])(\.dcard|\.dc-)/.test(rule.selectorText))css+=rule.cssText+"\n";
+ }
+ return css;
+}
+async function cardToJpeg(card){
+ const clone=card.cloneNode(true);await inlineCardImages(clone);
+ const width=559,height=794,scale=2.2,font=getComputedStyle(document.body).fontFamily.replace(/"/g,"'");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;font-family:${font}"><style>${cardStyleText()}</style>${new XMLSerializer().serializeToString(clone)}</div></foreignObject></svg>`;
+ const image=new Image();
+ await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("কার্ড আঁকা যায়নি"));image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+ const canvas=document.createElement("canvas");canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ const context=canvas.getContext("2d");context.fillStyle="#fff";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92));
+ if(!blob)throw new Error("কার্ডের ছবি তৈরি হয়নি");
+ const result={bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
+ canvas.width=canvas.height=1;
+ return result;
+}
+function pdfFromJpegs(pages){
+ const enc=new TextEncoder(),chunks=[],offsets=[];let length=0;
+ const push=part=>{const bytes=typeof part==="string"?enc.encode(part):part;chunks.push(bytes);length+=bytes.length};
+ const object=(number,body)=>{offsets[number]=length;push(number+" 0 obj\n");body();push("\nendobj\n")};
+ const W=419.53,H=595.28,total=pages.length,count=3+3*total;
+ push("%PDF-1.4\n");
+ object(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+ object(2,()=>push("<< /Type /Pages /Kids ["+pages.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] /Count "+total+" >>"));
+ pages.forEach((page,i)=>{
+  const pageNo=3+3*i,contentNo=4+3*i,imageNo=5+3*i,content="q "+W+" 0 0 "+H+" 0 0 cm /Im0 Do Q";
+  object(pageNo,()=>push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /XObject << /Im0 "+imageNo+" 0 R >> >> /Contents "+contentNo+" 0 R >>"));
+  object(contentNo,()=>push("<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream"));
+  object(imageNo,()=>{push("<< /Type /XObject /Subtype /Image /Width "+page.width+" /Height "+page.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+page.bytes.length+" >>\nstream\n");push(page.bytes);push("\nendstream")});
+ });
+ const xref=length;
+ push("xref\n0 "+count+"\n0000000000 65535 f \n");
+ for(let n=1;n<count;n++)push(String(offsets[n]).padStart(10,"0")+" 00000 n \n");
+ push("trailer\n<< /Size "+count+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+ const out=new Uint8Array(length);let at=0;
+ for(const chunk of chunks){out.set(chunk,at);at+=chunk.length}
+ return out;
+}
+async function printMemberCards(list,options={}){
  if(!me||me.role!=="super"){toast("কার্ড ছাপা শুধু Super Admin করতে পারবেন","err");return}
  if(!list.length){toast("ছাপার মতো সদস্য নেই","warn");return}
  const epoch=sessionVersion;
@@ -6166,6 +6220,17 @@ async function printMemberCards(list){
  document.body.append(box);
  await Promise.all([...box.querySelectorAll("img")].map(img=>img.complete?null:new Promise(done=>{img.onload=img.onerror=done})));
  await new Promise(done=>{const design=new Image();design.onload=design.onerror=done;design.src="./assets/card-design.jpg?v=26"});
+ if(options.pdf){
+  try{
+   $("ovt").textContent="রঙিন PDF তৈরি হচ্ছে…";$("ovl").style.display="flex";
+   const pages=[];
+   for(const card of box.querySelectorAll(".dcard"))pages.push(await cardToJpeg(card));
+   const single=cards.length===1?"-"+String(midOf(cards[0])).replace(/[^A-Za-z0-9-]/g,""):"s";
+   dl("dan-card"+single+".pdf",pdfFromJpegs(pages),"application/pdf");
+  }catch(error){toast("রঙিন PDF তৈরি করা যায়নি ("+errMsg(error)+")। ছাপার ডায়ালগে \"PDF হিসেবে সংরক্ষণ\" বেছে নিন।","err")}
+  finally{$("ovl").style.display="none";box.remove()}
+  return;
+ }
  const done=()=>{document.body.classList.remove("printing-cards");box.remove();window.removeEventListener("afterprint",done)};
  if(epoch!==sessionVersion){done();return}
  window.addEventListener("afterprint",done);
@@ -6196,6 +6261,12 @@ $("lookupPrepare").onclick=async()=>{
   const result=await W(()=>preparePublicLookups(),{label:"পাবলিক অনুসন্ধান প্রস্তুত হচ্ছে…",ok:"প্রস্তুত হয়েছে",fail:"প্রস্তুত করা যায়নি"});
   $("lookupStatus").textContent=bn(result.members)+" জন সদস্য ও "+bn(result.receipts)+"টি রসিদ প্রস্তুত হয়েছে।";
  }catch(error){if(!error.shown&&!error.cancel)toast(errMsg(error),"err")}
+};
+$("cardPdfBtn").onclick=()=>{
+ const code=$("cardVillage").value;
+ const list=members.filter(m=>m.active!==false&&matchesVillageCode(m,code))
+  .sort((a,b)=>String(a.village||"").localeCompare(String(b.village||""),"bn")||(a.serial||0)-(b.serial||0));
+ void printMemberCards(list,{pdf:true});
 };
 $("cardPrintBtn").onclick=()=>{
  const code=$("cardVillage").value;
