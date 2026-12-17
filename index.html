@@ -201,6 +201,12 @@ dialog::backdrop{background:#0009}
 .rcp{container-type:inline-size;position:relative;width:100%;max-width:720px;margin:8px auto;aspect-ratio:2352/1568;background:#fff url("./assets/receipt-design.jpg?v=27") center/100% 100% no-repeat;border-radius:6px;overflow:hidden;color:#0b2e17}
 .rcp-v{position:absolute;left:25.6%;top:41.15%;width:70.8%;height:43.1%;display:grid;grid-template-rows:repeat(7,1fr)}
 .rcp-v>div{display:flex;align-items:center;padding:0 2%;font-size:2.9cqw;font-weight:600;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rcp-bg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.rcp-admin{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rcp-admin .rcp-v{z-index:1;grid-template-rows:repeat(9,1fr)}
+.rcp-admin .rcp-v>div{font-size:2.45cqw}
+.rcp-dl{display:inline-flex;align-items:center;gap:6px;color:#c62828 !important;font-weight:700;border-color:#c62828 !important}
+.rcp-dl svg{width:16px;height:16px;fill:none;stroke:#c62828;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .rcp-st-ok{color:#14532d}.rcp-st-void{color:#b71c1c}.rcp-st-wait{color:#8a5a00}
 .rcp-void::after{content:"বাতিল";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22cqw;font-weight:800;color:#c62828;opacity:.2;transform:rotate(-12deg);pointer-events:none}
 .qr-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}
@@ -1940,7 +1946,7 @@ function draw(){
    return sum+assessedFee(member,year,start,cfg);
   },0);
   S.push(["রেজিস্টারে নেই এমন দাফন",bn(hasPlotRegister?pc.unmatched:0)],["মোট সদস্য",bn(members.length)],
-   [bn(year)+" সালে সক্রিয় সদস্যদের ধার্য",duesMoney(assessed)],["মোট আয়",duesMoney(income)],
+   [bnY(year)+" সালে সক্রিয় সদস্যদের ধার্য",duesMoney(assessed)],["মোট আয়",duesMoney(income)],
    ["মোট ব্যয়",duesMoney(expenses)],["ব্যালেন্স",tk((+cfg.opening||0)+(income-expenses)/100)]);
  }
  $("stats").innerHTML=S.map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join("");
@@ -1962,7 +1968,7 @@ function draw(){
  $("ct").innerHTML="<tr><th>ধরন</th><th>খাত</th><th>মোট</th></tr>"+
   (Object.keys(C).length?Object.entries(C).sort().map(([k,v])=>{const[a,b]=k.split("|");return`<tr><td>${a=="income"?"আয়":"ব্যয়"}</td><td>${esc(b)}</td><td>${duesMoney(v)}</td></tr>`}).join(""):'<tr><td colspan="3" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
  $("yt").innerHTML="<tr><th>বছর</th><th>আয়</th><th>ব্যয়</th><th>উদ্বৃত্ত</th><th>রেকর্ড</th></tr>"+
-  (Object.keys(Y).length?Object.keys(Y).sort().reverse().map(y=>`<tr><td>${bn(y)}</td><td class="inc">${duesMoney(Y[y].i)}</td><td class="exp">${duesMoney(Y[y].e)}</td><td>${duesMoney(Y[y].i-Y[y].e)}</td><td>${bn(Y[y].n)}</td></tr>`).join(""):'<tr><td colspan="5" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
+  (Object.keys(Y).length?Object.keys(Y).sort().reverse().map(y=>`<tr><td>${bnY(y)}</td><td class="inc">${duesMoney(Y[y].i)}</td><td class="exp">${duesMoney(Y[y].e)}</td><td>${duesMoney(Y[y].i-Y[y].e)}</td><td>${bn(Y[y].n)}</td></tr>`).join(""):'<tr><td colspan="5" class="mu">এখনো কোনো আর্থিক রেকর্ড নেই</td></tr>');
  drawMem();drawSetup();addEdit();
 
 
@@ -2171,7 +2177,7 @@ $("tf").onsubmit=async e=>{
    date:$("td").value,note:$("tn").value.trim(),collectionId:$("tt").value==="income"?$("tCollection").value:""};
   validateTransactionFields(entry);
   await W(()=>saveNumberedFinancial("transactions",entry,staff),{label:"আয়/ব্যয়ের রসিদ সংরক্ষণ হচ্ছে…",fail:"আয়/ব্যয় সংরক্ষণ হয়নি",ok:"রসিদ সংরক্ষিত"});
-  toast("রসিদ নম্বর "+entry.receipt+(staff.role==="editor"?" (অপেক্ষমাণ)":""),"info");
+  toast("রসিদ নম্বর "+shortReceipt(entry.receipt)+(staff.role==="editor"?" (অপেক্ষমাণ)":""),"info");
   e.target.reset();
   await load();
  }catch(e){if(!e.shown&&!e.cancel)toast(errMsg(e),"err")}
@@ -2674,7 +2680,7 @@ function validateRestoreLedger(plan,maps){
   const key=memberPaymentIdentity(row),previous=before?memberPaymentIdentity(before):"";
   if(countedCollection(row)&&key&&payments.get(key).length>1){
    assertBackup(before&&countedCollection(before)&&previous===key,
-    "কালেকশন "+row.receipt+"-এর একই জমা আগে থেকেই আছে");
+    "কালেকশন "+shortReceipt(row.receipt)+"-এর একই জমা আগে থেকেই আছে");
    item.sharedPayment=true;
   }
   for(const identity of new Set([key,previous].filter(Boolean))){
@@ -2745,7 +2751,7 @@ async function prepareRestoredPayments(tx,client,items){
   const snap=await tx.get(ref),owner=snap.data()?.receiptId;
   if(active){
    assertBackup(!snap.exists()||owner===active.id||release.has(owner),
-    "কালেকশন "+active.receipt+"-এর একই জমা বা অপেক্ষমাণ রসিদ সার্ভারে আছে");
+    "কালেকশন "+shortReceipt(active.receipt)+"-এর একই জমা বা অপেক্ষমাণ রসিদ সার্ভারে আছে");
    return {ref,fields:{receiptId:active.id,state:"active",byUid:active.collectorUid||me.uid}};
   }
   return snap.exists()&&release.has(owner)?{ref,fields:null}:null;
@@ -3056,7 +3062,12 @@ function drawPend(){
   return `<div class="pc" style="text-align:left;margin-bottom:10px"><b>${p.action=="edit"?"সম্পাদনা · ":""}${esc(LBL[p.col]||p.col)} · ${esc(d.name||p.old?.name||(recs(p.col)||[]).find(x=>x.id===d.id)?.name||d.payerName||d.category||d.title||"")}</b>
   ${detailTable(p)}
   <div class="mu" style="font-size:12px">জমা দিয়েছেন: ${esc(p.by||"—")} · ${new Date(p.at||0).toLocaleString("bn-BD")}</div>
-  <div style="margin-top:8px"><button class="b" data-ap="${esc(p.id)}" ${p.col==="collections"&&!completeCollection(d)?"disabled":""}>✔ অনুমোদন</button> <button class="d" data-rj="${esc(p.id)}">✖ বাতিল</button></div></div>`}).join(""):'<p class="mu">কোনো অপেক্ষমাণ তথ্য নেই।</p>';
+  <div style="margin-top:8px">${p.col==="collections"&&p.action!=="edit"?`<button class="ed" data-prv="${esc(p.id)}">🧾 রসিদ দেখুন</button> `:""}<button class="b" data-ap="${esc(p.id)}" ${p.col==="collections"&&!completeCollection(d)?"disabled":""}>✔ অনুমোদন</button> <button class="d" data-rj="${esc(p.id)}">✖ বাতিল</button></div></div>`}).join(""):'<p class="mu">কোনো অপেক্ষমাণ তথ্য নেই।</p>';
+ document.querySelectorAll("[data-prv]").forEach(b=>b.onclick=()=>{
+  const item=pend.find(x=>x.id===b.dataset.prv);if(!item)return;
+  openReceiptId=item.id;renderReceipt({...item.data,id:item.id,provisional:true});
+  show("coll");$("rcard").scrollIntoView({behavior:"smooth"});
+ });
  document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>approve(b.dataset.ap));
  document.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>rejectP(b.dataset.rj));
 }
@@ -3921,7 +3932,7 @@ function renderCollectionReview(){
  if(error){review.textContent=error;return}
  const payer=memberMode?(member?[midOf(member),member.name,member.village||"গ্রাম উল্লেখ নেই"].join(" · "):""):$("kn").value.trim();
  const year=collectionYear();
- review.textContent=payer?[payer,$("kp").value,year?bn(year)+" সাল":"",$("kam").value?tk($("kam").value):""].filter(Boolean).join(" · "):"";
+ review.textContent=payer?[payer,$("kp").value,year?bnY(year)+" সাল":"",$("kam").value?tk($("kam").value):""].filter(Boolean).join(" · "):"";
 }
 function refreshCollectionMembers(){
  const input=$("kid");
@@ -4136,6 +4147,34 @@ $("lkAccount").onsubmit=async event=>{
   location.assign(new URL("./card.html#h="+found.hash,location.href).href);
  }catch(error){lookupMessage(errMsg(error))}finally{release()}
 };
+function publicReceiptValues(row){
+ const stateText={ok:"✓ পাকা রসিদ",void:"✕ বাতিল রসিদ",pending:"◔ অপেক্ষমাণ"}[row.status]||"—";
+ return [shortReceipt(row.no),receiptDateText(row.date),row.name||"—",row.purpose||"—",row.year?bnY(row.year):"—",receiptMoneyText((row.amount||0)/100),stateText];
+}
+async function publicReceiptJpeg(row){
+ if(document.fonts?.ready)await document.fonts.ready;
+ const image=new Image();
+ await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("রসিদের নকশা পাওয়া যায়নি"));image.src="./assets/receipt-design.jpg?v=27"});
+ const width=2000,height=Math.round(width*image.height/image.width),canvas=document.createElement("canvas");
+ canvas.width=width;canvas.height=height;
+ const context=canvas.getContext("2d"),family=getComputedStyle(document.body).fontFamily;
+ context.drawImage(image,0,0,width,height);
+ const left=width*(0.256+0.708*0.02),top=height*0.4115,rowHeight=height*0.431/7,maxWidth=width*0.708*0.96;
+ context.textBaseline="middle";
+ publicReceiptValues(row).forEach((text,index)=>{
+  context.font="600 "+Math.round(width*0.029)+"px "+family;
+  context.fillStyle=index===6?(row.status==="void"?"#b71c1c":row.status==="pending"?"#8a5a00":"#14532d"):"#0b2e17";
+  context.fillText(text,left,top+rowHeight*(index+0.5),maxWidth);
+ });
+ if(row.status==="void"){
+  context.save();context.translate(width/2,height*0.62);context.rotate(-12*Math.PI/180);
+  context.globalAlpha=0.2;context.fillStyle="#c62828";context.textAlign="center";
+  context.font="800 "+Math.round(width*0.22)+"px "+family;context.fillText("বাতিল",0,0);context.restore();
+ }
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92));
+ if(!blob)throw new Error("রসিদের ছবি তৈরি হয়নি");
+ return new Uint8Array(await blob.arrayBuffer());
+}
 function receiptCandidates(no){
  const list=[no];
  if(/^\d{2}(0[1-9]|1[0-2])\d{3,}$/.test(no))list.push("20"+no);
@@ -4159,12 +4198,19 @@ $("lkReceipt").onsubmit=async event=>{
   const card=document.createElement("div"),values=document.createElement("div");
   card.className="rcp"+(row.status==="void"?" rcp-void":"");card.setAttribute("role","group");card.setAttribute("aria-label","ডিজিটাল রসিদ");
   values.className="rcp-v";
-  const items=[shortReceipt(row.no),row.date?bn(row.date):"—",row.name||"—",row.purpose||"—",row.year?bn(row.year):"—","৳ "+new Intl.NumberFormat("bn-BD").format((row.amount||0)/100),stateText];
+  const items=publicReceiptValues(row);
   items.forEach((text,index)=>{const cell=document.createElement("div");cell.textContent=String(text);if(index===6)cell.className=stateClass;values.append(cell)});
   card.append(values);
+  const download=document.createElement("button");download.type="button";download.id="lkDownload";download.className="ed rcp-dl";
+  download.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg><span>রসিদ ডাউনলোড করুন</span>';
+  download.onclick=async()=>{
+   download.disabled=true;
+   try{const bytes=await publicReceiptJpeg(row);dl("receipt-"+shortReceipt(row.no).replace(/[^A-Za-z0-9-]/g,"")+".jpg",bytes,"image/jpeg")}
+   catch(error){lookupMessage(errMsg(error))}finally{download.disabled=false}
+  };
   const note=document.createElement("p");note.className="mu";
   note.textContent=row.status==="void"?"এই রসিদটি বাতিল করা হয়েছে।":row.status==="pending"?"রসিদটি এখনো চূড়ান্ত হয়নি।":"রসিদটি কবরস্থানের সফটওয়্যারের তথ্যের সঙ্গে মিলেছে।";
-  $("lkResult").replaceChildren(card,note);
+  $("lkResult").replaceChildren(card,download,note);
  }catch(error){lookupMessage(errMsg(error))}finally{release()}
 };
 const lkPanes=name=>{
@@ -4286,7 +4332,7 @@ $("kf").onsubmit=async e=>{
   }
   const receipt={...payer,purpose,forYear,amount:amount/100,date,collector:staff.name||"",collectorUid:staff.uid,note:$("kno").value.trim(),status:"active",provisional:staff.role!=="super",createdAt:Date.now(),incomeTransactionId:$("kIncome").value};
   await W(()=>saveCollectionReceipt(receipt,member,staff),{label:"রসিদ নম্বর তৈরি ও সংরক্ষণ হচ্ছে…",fail:"রসিদ কাটা হয়নি",ok:"রসিদ সংরক্ষিত"});
-  toast("রসিদ নম্বর "+receipt.receipt+(receipt.provisional?" (অস্থায়ী)":""),"info");
+  toast("রসিদ নম্বর "+shortReceipt(receipt.receipt)+(receipt.provisional?" (অস্থায়ী)":""),"info");
   e.target.reset();$("kd").value=todayStr();setCollectionType();
   await load();
  }catch(e){if(!e.shown&&!e.cancel)toast(errMsg(e),"err")}
@@ -4573,7 +4619,7 @@ async function adjustMemberFee(id,year,expected,value,reason){
 
 function yearTable(rows){
  const header="<tr><th>বছর</th><th>ধার্য</th><th>জমা</th><th>বাকি</th><th>অতিরিক্ত জমা</th><th>ধার্যের উৎস</th></tr>";
- const body=rows.map(r=>`<tr><td>${bn(r.year)}</td><td>${duesMoney(r.due)}</td><td>${duesMoney(r.paid)}</td><td>${r.balance>0?`<span class="bdg bdg-due">⚠ ${duesMoney(r.balance)}</span>`:(r.due>0||r.paid>0)?`<span class="bdg bdg-ok">✓ ${duesMoney(r.balance)}</span>`:duesMoney(r.balance)}</td><td>${duesMoney(r.credit)}</td><td>${r.saved?"সংরক্ষিত":"চলতি হিসাব"}</td></tr>`).join("");
+ const body=rows.map(r=>`<tr><td>${bnY(r.year)}</td><td>${duesMoney(r.due)}</td><td>${duesMoney(r.paid)}</td><td>${r.balance>0?`<span class="bdg bdg-due">⚠ ${duesMoney(r.balance)}</span>`:(r.due>0||r.paid>0)?`<span class="bdg bdg-ok">✓ ${duesMoney(r.balance)}</span>`:duesMoney(r.balance)}</td><td>${duesMoney(r.credit)}</td><td>${r.saved?"সংরক্ষিত":"চলতি হিসাব"}</td></tr>`).join("");
  return `<div class="wrap"><table>${header}${body||'<tr><td colspan="6" class="mu">এখনো কোনো বছরের হিসাব নেই</td></tr>'}</table></div>`;
 }
 function receiptTable(pays,words=[]){return `<h2 style="font-size:15px;margin-top:14px">রসিদসমূহ</h2><div class="wrap"><table><tr><th>রসিদ</th><th>তারিখ</th><th>বছর</th><th>উদ্দেশ্য</th><th>টাকা</th><th>অবস্থা</th></tr>${pays.length?pays.map(c=>`<tr><td><button class="ed" data-rv="${esc(c.id)}" style="margin:0"><b>${markSearchText(shortReceipt(c.receipt),words)}</b></button></td><td>${esc(c.date)}</td><td>${esc(c.forYear)}</td><td>${esc(c.purpose)}</td><td>${tk(c.amount)}</td><td>${stateBadge(c)}</td></tr>`).join(""):'<tr><td colspan="6" class="mu">কোনো রসিদ নেই</td></tr>'}</table></div>`}
@@ -4589,7 +4635,7 @@ function memberHist(id,scroll=true){selectedHistoryKey="m:"+id;
  const words=memberSearchWords($("hq").value),mark=memberSearchMarker(member,words);
  const html=`<h2>${mark(member.name)} · সদস্য ${mark(midOf(member))}</h2>
   <p class="mu">${[mark(member.village),mark(member.mobile,"phone"),member.active===false?mark("নিষ্ক্রিয়"):"",memberJoinYear(member)?"":"যোগদানের তারিখ নিশ্চিত নয় · হিসাব শুরু "+bn(feeStartYear(member,payments))+" সাল ধরে"].filter(Boolean).join(" · ")}</p>
-  <h3>${bn(year)} সাল পর্যন্ত চাঁদার হিসাব</h3>
+  <h3>${bnY(year)} সাল পর্যন্ত চাঁদার হিসাব</h3>
   <p>মোট ধার্য ${duesMoney(summary.due)} · জমা ${duesMoney(summary.paid)} · বাকি <b>${duesMoney(summary.balance)}</b> · অতিরিক্ত জমা ${duesMoney(summary.credit)}</p>
      ${yearTable(summary.rows)}${receiptTable(pays,words)}
   <div class="sup" style="margin-top:12px"><button type="button" class="b" id="histDownload">⬇ এই সদস্যের হিস্ট্রি ডাউনলোড</button> <button type="button" class="b" id="histCard">🖨 বাৎসরিক দান কার্ড ছাপুন</button> <button type="button" class="b" id="histCardPdf">🎨 রঙিন PDF</button> <button type="button" class="d" id="histRevokeCard">কার্ডের QR বাতিল</button></div>`;
@@ -4750,7 +4796,7 @@ $("duc").onclick=()=>{
  const year=selectedDueYear();
  const rows=dueList(year).map(({member,due,paid,balance,credit})=>[midOf(member),member.name,member.mobile,due/100,paid/100,balance/100,credit/100]);
  downloadReportCsv("baki-"+year+".csv","বাকি তালিকা",[dueColumns,...rows],
-  `${bn(year)} সাল পর্যন্ত · ${reportVillage($("dvil").value.trim())} · মোট ${bn(rows.length)} জন`);
+  `${bnY(year)} সাল পর্যন্ত · ${reportVillage($("dvil").value.trim())} · মোট ${bn(rows.length)} জন`);
 };
 /* ===== রসিদ দেখা, সদস্য-কমিটি-দাতার ছবি, গ্রাম ফিল্টার ===== */
 let mine=[];
@@ -4777,20 +4823,12 @@ function renderReceipt(c){
  const m=c.memberId?members.find(x=>x.id==c.memberId):null;
  const address=Object.hasOwn(c,"address")?c.address:m?.village;
  const st=c.status=="void"?esc(transactionStatus(c)):c.provisional?"অনুমোদনের অপেক্ষায় (অস্থায়ী)":"পাকা";
- $("rcard").innerHTML=`<div id="rprint" class="rc">
-  <div style="text-align:center"><h2 style="margin:0">${esc($("siteName").textContent)}</h2><div class="mu">ধুনট, বগুড়া · স্থাপিত ২০১৫</div><h3 style="margin:10px 0 6px">কালেকশন রসিদ</h3></div>
-  <table style="width:100%;font-size:15px"><tbody>
-   <tr><th style="text-align:left">রসিদ নম্বর</th><td><b style="font-size:18px">${esc(shortReceipt(c.receipt))}</b></td></tr>
-   <tr><th style="text-align:left">তারিখ</th><td>${esc(c.date)}</td></tr>
-   <tr><th style="text-align:left">নাম</th><td>${esc(c.payerName)}${c.memberMid||m?` (সদস্য ${esc(c.memberMid||midOf(m))})`:""}</td></tr>
-   <tr><th style="text-align:left">গ্রাম / অংশ</th><td>${esc(address)||"—"}</td></tr>
-   <tr><th style="text-align:left">মোবাইল</th><td>${esc(c.mobile)||"—"}</td></tr>
-   <tr><th style="text-align:left">উদ্দেশ্য</th><td>${esc(c.purpose)}${c.purpose=="চাঁদা"?` (${bn(c.forYear)} সালের)`:""}</td></tr>
-   <tr><th style="text-align:left">টাকা</th><td><b>${tk(c.amount)}</b></td></tr>
-   <tr><th style="text-align:left">সংগ্রাহক</th><td>${esc(c.collector)}</td></tr>
-   ${c.note?`<tr><th style="text-align:left">নোট</th><td>${esc(c.note)}</td></tr>`:""}
-   <tr><th style="text-align:left">অবস্থা</th><td>${st}</td></tr>
-  </tbody></table></div>
+  const name=esc(c.payerName)+(c.memberMid||m?` (সদস্য ${esc(c.memberMid||midOf(m))})`:"");
+  const purpose=esc(c.purpose)+(c.purpose=="চাঁদা"?` (${bnY(c.forYear)} সালের)`:"");
+  const cells=[esc(shortReceipt(c.receipt)),esc(receiptDateText(c.date)),name,esc(address)||"—",esc(c.mobile)||"—",purpose,esc(tk(c.amount)),esc(c.collector)||"—",st];
+  $("rcard").innerHTML=`<div id="rprint" class="rcp rcp-admin" role="group" aria-label="কালেকশন রসিদ"><img class="rcp-bg" src="./assets/receipt-collection-design.jpg?v=33" alt="">
+   <div class="rcp-v">${cells.map(cell=>`<div>${cell}</div>`).join("")}</div></div>
+  ${c.note?`<p class="mu">নোট: ${esc(c.note)}</p>`:""}
   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="b" id="printReceipt">🖨 প্রিন্ট</button><button class="ed" id="rclose">বন্ধ করুন</button></div>`;
  $("rcard").style.display="block";
  $("rclose").onclick=closeReceipt;
@@ -5282,7 +5320,7 @@ function reconciliationReport(){
   }
  }
  const yearLines=[...byYear].sort(([a],[b])=>a-b).map(([year,row])=>
-  bn(year)+" সাল · ধার্য "+duesMoney(row.due)+" · জমা "+duesMoney(row.paid)+" · বাকি "+duesMoney(row.balance)+" · অতিরিক্ত জমা "+duesMoney(row.credit)
+  bnY(year)+" সাল · ধার্য "+duesMoney(row.due)+" · জমা "+duesMoney(row.paid)+" · বাকি "+duesMoney(row.balance)+" · অতিরিক্ত জমা "+duesMoney(row.credit)
  );
  const duplicatedIncome=trans.filter(t=>possibleCollectionIncomeDuplicate(t)).map(t=>t.receipt||t.id);
   const total=(Number(cfg.opening)||0)+incomes+paid-expenses;
@@ -5314,7 +5352,7 @@ function reviewFeeAdjustment(){
  const member=members.find(m=>m.id===$("feeMember").value),year=feeYear($("feeAdjustYear").value);
  const existing=member&&year?memberDues(member,year).rows.find(row=>row.year===year):null;
  $("feeAdjustPreview").textContent=member&&year?
-  bn(year)+" সালের বর্তমান ধার্য "+duesMoney(existing?.due||0)+(existing?.saved?"":" (চলতি হিসাব)"):"";
+  bnY(year)+" সালের বর্তমান ধার্য "+duesMoney(existing?.due||0)+(existing?.saved?"":" (চলতি হিসাব)"):"";
  return existing?.due||0;
 }
 function drawFeeTools(){
@@ -5915,6 +5953,10 @@ function lookupMobile(value){
  if(/^1[3-9]\d{8}$/.test(digits))digits="0"+digits;
  return /^01[3-9]\d{8}$/.test(digits)?digits:"";
 }
+const bnPlain=v=>String(v??"").replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const bnY=v=>bn(v).replace(/,/g,"");
+function receiptDateText(date){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||""));return m?bnPlain(m[3]+"-"+m[2]+"-"+m[1]):"—"}
+const receiptMoneyText=taka=>"৳ "+bnPlain(new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Number(taka)||0));
 // রসিদ নম্বর দেখানোর সময় সাল সংক্ষিপ্ত: 202612001 → 2612001 (সংরক্ষিত নম্বর বদলায় না)
 function shortReceipt(value){return String(value??"").replace(/^(R-)?20(\d{2}(?:0[1-9]|1[0-2])\d{3,})$/,"$1$2")}
 const receiptNormal=v=>eng(String(v??"")).toUpperCase().replace(/[^A-Z0-9]/g,"");
