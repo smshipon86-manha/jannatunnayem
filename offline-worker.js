@@ -1,5 +1,5 @@
 const uiVersion=26;
-const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}-guest-members-1`;
+const cacheName=`jannatun-nayem-shell-mobile-ui-v${uiVersion}-spark-sms-1`;
 const scope=new URL(self.registration.scope);
 const shell=new URL("index.html",scope).href;
 const modules=["vendor/firebase-app.js","vendor/firebase-auth.js","vendor/firebase-firestore.js","vendor/qrcode-generator.js",

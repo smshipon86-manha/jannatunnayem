@@ -512,7 +512,7 @@ dialog::backdrop{background:#0009}
 
 <section class="pg" id="coll"><div class="card"><div class="collection-heading"><h2>নতুন কালেকশন</h2><button id="qrCollect" type="button" aria-haspopup="dialog">QR কালেকশন</button></div>
  <form id="kf">
-  <label class="fl" for="kt"><span>প্রদানকারীর ধরন</span><select id="kt"><option>সদস্য</option><option>অতিথি সদস্য</option><option>বাইরের ব্যক্তি</option></select></label>
+  <label class="fl" for="kt"><span>প্রদানকারীর ধরন</span><select id="kt"><option selected>সব</option><option>সদস্য</option><option>অতিথি সদস্য</option><option>বাইরের ব্যক্তি</option></select></label>
   <label class="fl" for="kvil"><span>গ্রাম বা মহল্লা</span><select id="kvil" aria-label="গ্রাম বা মহল্লা"></select></label>
   <label class="fl" for="ksearch"><span>সদস্য খুঁজুন</span><input id="ksearch" type="search" aria-label="আইডি, নাম, পিতার নাম বা মোবাইলের শেষ চার অঙ্ক দিয়ে সদস্য খুঁজুন" placeholder="নাম, আইডি বা মোবাইলের শেষ ৪ অঙ্ক" autocomplete="off"></label>
   <div id="ksuggest" class="suggest-list" role="listbox" aria-label="সদস্যের পরামর্শ" style="grid-column:1/-1" hidden></div>
@@ -622,7 +622,7 @@ dialog::backdrop{background:#0009}
 import {initializeApp} from "./vendor/firebase-app.js";
 import {initializeAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence} from "./vendor/firebase-auth.js";
 import qrcode from "./vendor/qrcode-generator.js";
-import {onSnapshot,initializeFirestore,memoryLocalCache,persistentLocalCache,persistentMultipleTabManager,clearIndexedDbPersistence,terminate,collection,doc,getDocs,getDoc,getDocsFromServer,getDocFromServer,runTransaction as sdkTransaction,query,where,orderBy,limit,writeBatch as sdkBatch,startAfter,documentId,getCountFromServer} from "./vendor/firebase-firestore.js";
+import {onSnapshot,initializeFirestore,memoryLocalCache,persistentLocalCache,persistentMultipleTabManager,clearIndexedDbPersistence,terminate,collection,doc,getDocs,getDoc,getDocsFromServer,getDocFromServer,runTransaction as sdkTransaction,query,where,orderBy,limit,writeBatch as sdkBatch,startAfter,documentId,getCountFromServer,serverTimestamp} from "./vendor/firebase-firestore.js";
 
 import {firebaseConfig} from "./firebase-config.js";
 import {cardTokenPattern,hashCardToken} from "./card-balance.js";
@@ -3296,6 +3296,8 @@ async function resolvePending(preview,accept){
    writeIncomeBinding(tx,binding);
    writeBurialClaims(tx,burial,data);
    storeRecord(tx,col,data);
+   if(accept&&isCollection)await queueReceiptSms(tx,client,data);
+   if(accept&&col==="members")await queueCurrentMemberSms(tx,client,data,null,feesPaid);
    if(col==="graves")markGraveCatalog(tx,client);
    linkPriorIncome(tx,client,linkedIncome,data);
    if(accept&&col==="graves"&&preview.photo)tx.set(doc(db,"grave_photos",data.id),{data:preview.photo});
@@ -3782,6 +3784,7 @@ async function saveNumberedFinancial(col,entry,staff,selectedMember=null){
   if(final){
    writeIncomeBinding(tx,binding);
    storeRecord(tx,col,data);
+   if(isCollection)await queueReceiptSms(tx,client,data);
    linkPriorIncome(tx,client,income,data);
    tx.set(log,auditRecord("put",col,data.id,{receipt:data.receipt}));
   }else PEND.write(tx,col,data,"");
@@ -3835,9 +3838,17 @@ function lookupMemberId(value,list=members){
  return {member:matches[0],error:""};
 }
 const collectionYear=()=>feeYear($("kyr").value||yearOf($("kd").value));
-const collectionMemberList=()=>membersForType($("kt").value);
-const usesCollectionMember=()=>!!memberCollectionForType($("kt").value);
+const ALL_PAYERS="সব",OUTSIDE_PAYER="বাইরের ব্যক্তি";
+const collectionMemberList=()=>$("kt").value===ALL_PAYERS?[...members,...guestMembers]:membersForType($("kt").value);
+const usesCollectionMember=()=>$("kt").value===ALL_PAYERS||!!memberCollectionForType($("kt").value);
 const chosenMember=()=>usesCollectionMember()?collectionMemberList().find(m=>m.id===$("kmem").value&&m.active!==false):null;
+function payerType(person){
+ return person.outside?OUTSIDE_PAYER:validGuestId(person.id)?GUEST_MEMBER_TYPE:"সদস্য";
+}
+function collectionReceiptType(member){
+ const filter=$("kt").value;
+ return filter===ALL_PAYERS?(member?payerType(member):""):filter;
+}
 function matchesVillageCode(member,code){
  if(!code)return true;
  if(member.villageCode)return String(member.villageCode).toUpperCase()===String(code).toUpperCase();
@@ -3993,21 +4004,54 @@ function matchMembers(list,query,fields=collectionSearchFields){
  return phoneHits.concat(hits,fuzzy.filter(x=>x.tier===best).sort((a,b)=>b.own-a.own).map(x=>x.m));
 }
 function collectionMemberMatches(query){
- const village=$("kvil").value;
- const fields=$("kt").value===GUEST_MEMBER_TYPE?memberSearchFields:collectionSearchFields;
- return matchMembers(collectionMemberList().filter(member=>member.active!==false&&matchesVillageCode(member,village)),query,fields);
+ const village=$("kvil").value,all=$("kt").value===ALL_PAYERS;
+ const list=collectionMemberList().filter(member=>member.active!==false);
+ if(all&&query)list.push(...previousOutsidePayers());
+ return matchMembers(list.filter(member=>matchesVillageCode(member,village)),query,collectionPayerFields);
+}
+function previousOutsidePayers(){
+ const contacts=new Map();
+ for(const row of colls){
+  if(row.type!==OUTSIDE_PAYER||row.memberId||!row.payerName||!countedCollection(row))continue;
+  const name=row.payerName,mobile=fixMobile(row.mobile),village=row.address||"";
+  const key=JSON.stringify([searchText(name),mobile||searchText(village)]);
+  const contact=contacts.get(key);
+  if(contact){
+   const newer=(Number(row.createdAt)||0)-(Number(contact.receipt.createdAt)||0)||byRecent(contact.receipt,row);
+   if(newer<=0)continue;
+  }
+  contacts.set(key,{id:"outside:"+row.id,name,mobile,village,outside:true,receipt:row});
+ }
+ return [...contacts.values()];
+}
+function collectionPayerFields(person){
+ if(person.outside)return {partial:[person.name,person.village,...mobileSearchValues(person.mobile)],mobile:person.mobile};
+ return payerType(person)===GUEST_MEMBER_TYPE?memberSearchFields(person):collectionSearchFields(person);
 }
 function fillKmem(id=$("kmem").value){
- const query=searchText($("ksearch").value),list=collectionMemberMatches(query);
- $("kmem").replaceChildren(new Option(query&&!list.length?"কোনো সদস্য পাওয়া যায়নি":"সদস্য বেছে নিন",""),...list.map(m=>new Option(
-  String(midOf(m))+" · "+m.name+(m.father?" (পিতা: "+m.father+")":"")+(m.village?" · "+m.village:""),m.id
- )));
+ const query=searchText($("ksearch").value),list=collectionMemberMatches(query),all=$("kt").value===ALL_PAYERS;
+ const label=all?"প্রদানকারী":"সদস্য";
+ const options=list.map(m=>new Option([
+  m.outside?"":String(midOf(m)),m.name+(m.father?" (পিতা: "+m.father+")":""),m.village,
+  all?payerType(m):"",m.outside?m.mobile:""
+ ].filter(Boolean).join(" · "),m.id));
+ $("kmem").replaceChildren(new Option(query&&!list.length?"কোনো "+label+" পাওয়া যায়নি":label+" বেছে নিন",""),...options);
  $("kmem").value=list.some(m=>m.id===id)?id:"";
  return list;
 }
+function applyCollectionPurpose(type){
+ const guest=type===GUEST_MEMBER_TYPE,purpose=$("kp"),year=$("kyr");
+ if(guest)purpose.value="দান";
+ else if(purpose.disabled)purpose.value="চাঁদা";
+ purpose.disabled=guest;
+ $("collectionYearLabel").textContent=guest?"দানের বছর":"চাঁদার বছর";
+ year.min=guest?"1000":"2000";year.max=guest?"9999":"2100";
+ year.placeholder=guest?"কোন বছরের দান":"কোন বছরের চাঁদা";
+}
 let amountContext=null, suggestedAmount="", suggestedYear="";
 function refreshCollectionAmount(fromYearInput=false){
- const type=$("kt").value,member=chosenMember();
+ const member=chosenMember(),type=collectionReceiptType(member);
+ applyCollectionPurpose(type);
  const purpose=$("kp").value,yearInput=$("kyr");
  // সদস্যের আগে ধার্য করা চাঁদা থাকলে সবচেয়ে পুরোনো বাকি বছরটি নিজে থেকে বসবে।
  // কেউ নিজে বছর লিখলে সেটি বদলানো হবে না।
@@ -4041,7 +4085,8 @@ function renderCollectionReview(){
  const review=$("kReview");
  review.classList.toggle("exp",!!error);
  if(error){review.textContent=error;return}
- const payer=memberMode?(member?[midOf(member),member.name,member.village||"গ্রাম উল্লেখ নেই"].join(" · "):""):$("kn").value.trim();
+ const payer=memberMode?(member?[midOf(member),member.name,member.village||"গ্রাম উল্লেখ নেই",
+  $("kt").value===ALL_PAYERS?payerType(member):""].filter(Boolean).join(" · "):""):$("kn").value.trim();
  const year=collectionYear();
  review.textContent=payer?[payer,$("kp").value,year?bnY(year)+" সাল":"",$("kam").value?tk($("kam").value):""].filter(Boolean).join(" · "):"";
 }
@@ -4055,13 +4100,7 @@ function refreshCollectionMembers(){
  refreshCollectionAmount();
 }
 function setCollectionType(){
- const memberMode=usesCollectionMember(),guestMode=$("kt").value===GUEST_MEMBER_TYPE,purpose=$("kp");
- if(guestMode)purpose.value="দান";
- else if(purpose.disabled)purpose.value="চাঁদা";
- purpose.disabled=guestMode;
- $("collectionYearLabel").textContent=guestMode?"দানের বছর":"চাঁদার বছর";
- $("kyr").min=guestMode?"1000":"2000";$("kyr").max=guestMode?"9999":"2100";
- $("kyr").placeholder=guestMode?"কোন বছরের দান":"কোন বছরের চাঁদা";
+ const memberMode=usesCollectionMember();
  for(const id of ["kvil","ksearch","kmem","kn","km","ka2"]){
   const input=$(id),memberInput=["kvil","ksearch","kmem"].includes(id);
   input.hidden=input.disabled=memberMode!==memberInput;
@@ -4170,13 +4209,30 @@ function selectCollectionMember(member){
  hideSuggestions($("ksuggest"));
  refreshCollectionAmount();
 }
+function selectCollectionPayer(person){
+ if(!person.outside){selectCollectionMember(person);return}
+ $("kt").value=OUTSIDE_PAYER;
+ $("kid").value=$("ksearch").value=$("kmem").value="";
+ $("kn").value=person.name;$("km").value=person.mobile;$("ka2").value=person.village;
+ setCollectionType();
+ $("kn").focus({preventScroll:true});
+}
 function drawSuggest(matches=null){
  const box=$("ksuggest"),query=searchText($("ksearch").value);
  const picked=chosenMember();
  if(!usesCollectionMember()||!query||(picked&&query===searchText(picked.name))){hideSuggestions(box);return}
- const words=memberSearchWords(query);
- const fields=$("kt").value===GUEST_MEMBER_TYPE?memberSearchFields:collectionSearchFields;
- renderMemberChoices(box,matches??collectionMemberMatches(query),selectCollectionMember,member=>memberChoice(member,words,fields));
+ const words=memberSearchWords(query),all=$("kt").value===ALL_PAYERS;
+ renderMemberChoices(box,matches??collectionMemberMatches(query),selectCollectionPayer,person=>{
+  const type=all?payerType(person):"";
+  if(person.outside){
+   const mark=memberSearchMarker(person,words,collectionPayerFields);
+   return {name:mark(person.name),sub:[type,mark(person.village),mark(person.mobile,"phone")].filter(Boolean).join(" · ")};
+  }
+  const fields=payerType(person)===GUEST_MEMBER_TYPE?memberSearchFields:collectionSearchFields;
+  const choice=memberChoice(person,words,fields);
+  choice.sub=[type,choice.sub].filter(Boolean).join(" · ");
+  return choice;
+ });
 }
 
 let activeProfileSearch="";
@@ -4407,7 +4463,15 @@ function bindCollectionForm(){
  };
  $("ksearch").onfocus=()=>drawSuggest();
  $("kvil").onchange=()=>{$("kid").value="";fillKmem("");refreshCollectionAmount()};
- $("kmem").onchange=()=>{$("kid").value="";refreshCollectionAmount()};
+ $("kmem").onchange=()=>{
+  const picked=$("kmem").value;
+  if(picked.startsWith("outside:")){
+   const contact=previousOutsidePayers().find(person=>person.id===picked);
+   if(contact){selectCollectionPayer(contact);return}
+   $("kmem").value="";
+  }
+  $("kid").value="";hideSuggestions($("ksuggest"));refreshCollectionAmount();
+ };
  for(const id of ["kd","kp"])$(id).oninput=()=>refreshCollectionAmount();
  $("kyr").oninput=()=>refreshCollectionAmount(true);
  for(const id of ["kam","kn"])$(id).oninput=renderCollectionReview;
@@ -4429,7 +4493,7 @@ $("kf").onsubmit=async e=>{
  e.preventDefault();
  try{
   if(!me||!["editor","super"].includes(me.role))throw new Error("রসিদ তৈরির জন্য অ্যাডমিন লগইন প্রয়োজন");
-  const type=$("kt").value,memberMode=usesCollectionMember(),member=chosenMember(),staff=me;
+  const memberMode=usesCollectionMember(),member=chosenMember(),type=collectionReceiptType(member),staff=me;
   if(memberMode){
    const typed=lookupMemberId($("kid").value,collectionMemberList());
    if(typed.error||(typed.member&&typed.member.id!==member?.id))throw new Error(typed.error||"আইডি ও নির্বাচিত সদস্য মিলছে না");
@@ -4601,6 +4665,39 @@ function assessedFee(member,year,start,settings){
  if(year<=saved?.through)return saved.adjustments?.[year]??saved.amounts[year]??0;
  return year>=start?(configuredFee(member,year,settings)??0):0;
 }
+async function smsQueueEnabled(tx,client){
+ try{return (await tx.get(doc(client,"appMaintenance","smsAutomation"))).data()?.enabled===true}
+ catch(error){if(error.code==="permission-denied")return false;throw error}
+}
+function smsRecipient(value){
+ const mobile=typeof value==="string"?value:"";
+ return mobile.length<=32&&/^01[3-9]\d{8}$/.test(fixMobile(mobile))?mobile:"";
+}
+function newSmsJob(fields){
+ return {...fields,status:"queued",createdAt:serverTimestamp(),wakeAt:serverTimestamp()};
+}
+async function queueReceiptSms(tx,client,row){
+ const mobile=smsRecipient(row.mobile);
+ if(!mobile||row.status!=="active"||row.provisional!==false||!await smsQueueEnabled(tx,client))return;
+ const viewToken=b64e(crypto.getRandomValues(new Uint8Array(16))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ tx.set(doc(client,"smsOutbox","r_"+row.id),newSmsJob({kind:"receipt",targetId:row.id,
+  mobile,amount:row.amount,receipt:row.receipt,viewToken}));
+}
+async function queueAssessmentSms(tx,client,member,year,minor){
+ const mobile=smsRecipient(member.mobile),memberCode=String(member.mid||member.serial||"");
+ if(member.active===false||!mobile||!memberCode||memberCode.length>64||!Number.isSafeInteger(minor)||minor<=0||minor>10000000000)return;
+ if(!await smsQueueEnabled(tx,client))return;
+ const ref=doc(client,"smsOutbox","m_"+await digest(JSON.stringify([member.id,year])));
+ if((await tx.get(ref)).exists())return;
+ tx.set(ref,newSmsJob({kind:"membership",targetId:member.id,mobile,amount:minor/100,memberCode,year}));
+}
+async function queueCurrentMemberSms(tx,client,member,before,payments=new Map(),currentSettings=null){
+ if(member.active===false||!smsRecipient(member.mobile))return;
+ const year=currentFeeYear(),settings=currentSettings||(await tx.get(doc(client,"settings","main"))).data()||{};
+ const next=assessedFee(member,year,feeStartYear(member,payments,year),settings);
+ if(!next||(before&&next===assessedFee(before,year,feeStartYear(before,payments,year),settings)))return;
+ await queueAssessmentSms(tx,client,member,year,next);
+}
 function memberDues(member,through,payments=indexDuesPayments().get(member.id)||new Map(),settings=cfg){
  const start=feeStartYear(member,payments),saved=member.feeAssessment;
  const first=Math.min(start,...payments.keys(),...Object.keys(saved?.amounts||{}).map(Number),...Object.keys(saved?.adjustments||{}).map(Number));
@@ -4656,6 +4753,7 @@ async function writeMember(data,deactivating=false){
   if(memberNid(row)!==memberNid(current))await checkMemberNids(tx,client,new Map([[data.id,memberNid(row)]]));
   if(!current)Object.assign(row,await allocateMemberIds(row.villageCode,tx));
   if(epoch!==sessionVersion)nope();
+  if(!current||(!deactivating&&Object.hasOwn(data,"amount")))await queueCurrentMemberSms(tx,client,row,current,payments);
   storeRecord(tx,"members",row,current);
   if(me)tx.set(doc(collection(client,"auditLogs")),auditRecord("put","members",data.id,{keys:Object.keys(data)}));
  });
@@ -4710,12 +4808,16 @@ async function freezeMemberFees(through){
     throw new Error("ধার্য সংরক্ষণের সময় সাধারণ ফি বদলেছে। ইতিমধ্যে সংরক্ষিত ধার্য আছে। বাকি ধার্য সংরক্ষণ করতে আবার চালান");
    }
    let count=0;
+   const notifications=[];
    for(const member of live){
     if(!member.exists())continue;
     const fields=member.data(),newFees=snapshotFees(fields,settings,through,payments.get(member.id)||new Map());
     if(newFees===fields.feeAssessment)continue;
     tx.set(member.ref,{feeAssessment:newFees},{merge:true});count++;
+    const amount=newFees.adjustments[through]??newFees.amounts[through]??0;
+    notifications.push(queueAssessmentSms(tx,db,{...fields,id:member.id},through,amount));
    }
+   await Promise.all(notifications);
    if(count)tx.set(log,auditRecord("fee_assessments_saved","members",String(through),{through,count}));
    return count;
   });
@@ -4734,6 +4836,7 @@ async function adjustMemberFee(id,year,expected,value,reason){
   if(previous!==expected)throw new Error("ধার্য বদলেছে। তালিকা আবার লোড করে অঙ্কটি যাচাই করুন");
   if(previous===value)throw new Error("সংশোধিত অঙ্কটি আগের ধার্যের সমান");
   tx.set(ref,{feeAssessment:{...snapshot,adjustments:{...snapshot.adjustments,[year]:value}}},{merge:true});
+  await queueAssessmentSms(tx,db,{...fields,id},year,value);
   tx.set(log,auditRecord("fee_adjustment","members",id,{year,previousAmount:previous/100,newAmount:value/100,reason}));
  });
 }
@@ -5817,7 +5920,8 @@ function memberCsvBatches(changes){
  const batches=[];
  let batch=[],writes=0;
  for(const group of new Set(groups.values())){
-  const cost=group.reduce((sum,item)=>sum+1+Number(["name","father","joinDate","amount"].some(key=>Object.hasOwn(item.fields,key))),0);
+  const cost=group.reduce((sum,item)=>sum+1+Number(["name","father","joinDate","amount"].some(key=>Object.hasOwn(item.fields,key)))
+   +Number(Object.hasOwn(item.fields,"amount")),0);
   if(cost>480)throw new Error("এই CSV-র পরস্পর যুক্ত NID বদল ও কার্ড হালনাগাদ একবারে সংরক্ষণের সীমা ছাড়িয়েছে।");
   if(writes+cost>480){batches.push(batch);batch=[];writes=0}
   batch.push(...group);writes+=cost;
@@ -5863,6 +5967,12 @@ async function saveMemberCsvBatch(client,tx,batch,nidRevision,epoch){
    fields.feeAssessment=snapshotFees(live,settings,through,paid);
   }));
  }
+ const smsEdits=edits.filter(({fields})=>Object.hasOwn(fields,"amount"));
+ if(smsEdits.length){
+  const settings=(await tx.get(doc(client,"settings","main"))).data()||{};
+  await Promise.all(smsEdits.map(({ref,live,fields})=>queueCurrentMemberSms(tx,client,
+   {...live,...fields,id:ref.id},live,new Map(),settings)));
+ }
  if(epoch!==sessionVersion)nope();
  for(const {ref,fields} of edits)tx.update(ref,fields);
  if(assignments.size)markMemberNids(tx,client);
@@ -5895,8 +6005,8 @@ async function importMembersAsSuper(items,progress,epoch){
   keys.add(key);keys.add(memberProfileKey(row));
  }
  const groupCodes=group=>[...new Set(group.map(({row})=>String(row.villageCode).toUpperCase()))];
- const groups=requested.length+groupCodes(requested).length<=480?[requested]:
-  [requested.slice(0,240),requested.slice(240)];
+ const groups=[];
+ for(let i=0;i<requested.length;i+=90)groups.push(requested.slice(i,i+90));
  const serialRef=doc(client,"counters","member-serial"),settingsRef=doc(client,"settings","main");
  const maxSerial=live.reduce((max,m)=>Math.max(max,Number(m.serial)||0),0);
  for(const group of groups.filter(g=>g.length)){
@@ -5923,13 +6033,16 @@ async function importMembersAsSuper(items,progress,epoch){
    const sequence=new Map(codes.map((code,i)=>[code,Math.max(villageFloor[i],Number(snapshots[i].data()?.n)||0)]));
    const changed=new Set();
    let serial=Math.max(maxSerial,Number(global.data()?.n)||0);
-   const now=Date.now();
+   const now=Date.now(),notifications=[];
    for(const {ref,row} of fresh){
     const code=String(row.villageCode).toUpperCase(),next=sequence.get(code)+1;
     sequence.set(code,next);changed.add(code);
     const record={...row,serial:++serial,mid:code+"-"+String(next).padStart(3,"0"),createdAt:now};
-    tx.set(ref,{...record,feeAssessment:snapshotFees(record,settings.data()||{},currentFeeYear()-1,new Map())});
+    record.feeAssessment=snapshotFees(record,settings.data()||{},currentFeeYear()-1,new Map());
+    tx.set(ref,record);
+    notifications.push(queueCurrentMemberSms(tx,client,{...record,id:ref.id},null,new Map(),settings.data()||{}));
    }
+   await Promise.all(notifications);
    tx.set(serialRef,{n:serial,kind:"member-serial",updatedAt:Math.max(now,Number(global.data()?.updatedAt)||0)});
    codes.forEach((c,i)=>{if(changed.has(c))tx.set(refs[i],{n:sequence.get(c),kind:"member-village",updatedAt:Math.max(now,Number(snapshots[i].data()?.updatedAt)||0)})});
    markMemberNids(tx,client);
@@ -7004,6 +7117,7 @@ async function applyRecordEdit(tx,client,target,col,changes,old,photo,feesPaid,e
  if(col==="members"){
   if(memberNid(next)!==memberNid(current))await checkMemberNids(tx,client,new Map([[id,memberNid(next)]]));
   next=await prepareMemberWrite(tx,next,current,feesPaid);
+  if(Object.hasOwn(changes,"amount"))await queueCurrentMemberSms(tx,client,next,current,feesPaid);
  }
  if(col==="transactions"&&(Object.hasOwn(changes,"collectionId")||(current.collectionId&&Object.hasOwn(changes,"amount")))){
   binding=await prepareIncomeBinding(tx,client,next,current);next=binding.entry;
