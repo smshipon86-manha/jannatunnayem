@@ -224,7 +224,18 @@ dialog::backdrop{background:#0009}
 #guestTable .guest-code,#guestPledgeList .guest-pledge-date{white-space:nowrap;color:var(--mu)}
 #guestPledgeList .guest-pledge-date{display:block}
 #guestTable .guest-balance{white-space:nowrap;font-weight:600}
-#guestTable [data-guest-account]{display:block;margin:.25rem 0 0}
+#guestTable .guest-account-actions{display:flex;flex-wrap:wrap;gap:.25rem;margin-block-start:.25rem}
+#guestTable .guest-account-actions .ed{margin:0}
+#dpub{table-layout:fixed}
+#dpub .donor-photo-col{width:3.55rem}
+#dpub .donor-amount-col{width:clamp(4.25rem,23vw,8rem)}
+#dpub :is(th,td){white-space:normal;overflow-wrap:anywhere}
+#dpub :is(th,td).person-photo-column{text-align:center;padding-inline:.2rem}
+#dpub td{vertical-align:top}
+#dpub .donor-name{display:flex;flex-wrap:wrap;max-inline-size:100%;font-weight:700}
+#dpub .donor-detail{margin:.18rem 0 0;font-size:.88em;line-height:1.42;color:var(--mu)}
+#dpub .donor-gift{text-align:right;padding-inline:.25rem}
+#dpub .donor-kind{display:block;color:var(--mu);font-size:.9em}
 @media(max-width:550px){
  #guestTable :is(th,td),#guestYearly :is(th,td),#guestPledgeList :is(th,td){
   padding-inline:.38rem;white-space:normal;font-size:.86rem
@@ -284,7 +295,7 @@ dialog::backdrop{background:#0009}
  </div>
 </section>
 
-<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table class="people-table" id="dpub"></table></div></div>
+<section class="pg" id="don"><div class="card"><h2>দাতা সদস্য <span class="mu" id="dcount"></span></h2><div class="wrap"><table id="dpub"></table></div></div>
  <div class="card admin-only"><h3>দান রসিদ ও ইতিহাস</h3><p class="mu" id="donHistSummary"></p><div class="wrap"><table id="donHistTable"></table></div></div>
 </section>
 
@@ -472,16 +483,22 @@ dialog::backdrop{background:#0009}
   <button id="guestAdd" class="b" type="button" aria-expanded="false" aria-controls="guestForm">নতুন অতিথি সদস্য যোগ করুন</button>
   <form id="guestForm" hidden style="margin-top:12px">
    <label class="fl" for="guestName"><span>অতিথির নাম</span><input id="guestName" required maxlength="160"></label>
-   <label class="fl" for="guestFather"><span>পিতার নাম</span><input id="guestFather" maxlength="160"></label>
+   <label class="fl" for="guestFather"><span>পিতার নাম (ঐচ্ছিক)</span><input id="guestFather" maxlength="160"></label>
    <label class="fl" for="guestVillage"><span>গ্রাম/মহল্লা</span><select id="guestVillage"><option value="">গ্রাম/মহল্লা বেছে নিন</option></select></label>
    <label class="fl" for="guestMobile"><span>মোবাইল</span><input id="guestMobile" inputmode="tel"></label>
    <label class="fl" for="guestNid"><span>NID</span><input id="guestNid" inputmode="numeric"></label>
-   <label class="fl" for="guestJoined"><span>যোগদানের তারিখ</span><input id="guestJoined" type="date"></label>
    <label class="fl" for="guestBlood"><span>রক্তের গ্রুপ</span><select id="guestBlood"></select></label>
    <div data-photo-slot="guestPhoto" data-photo-label="অতিথি সদস্যের ছবি"></div>
    <button class="b" type="submit">অতিথি সদস্য সংরক্ষণ</button>
   </form>
   <p class="mu" id="guestSaveStatus" role="status" hidden></p>
+ </div>
+ <div class="card sup" id="guestCsvCard">
+  <h2>CSV থেকে অতিথি সদস্য যোগ করুন</h2>
+  <button id="guestCsvSample" class="b" type="button">নমুনা CSV ডাউনলোড</button>
+  <label class="fl" for="guestCsv"><span>অতিথি সদস্যের CSV ফাইল</span><input id="guestCsv" type="file" accept=".csv,text/csv"></label>
+  <p class="mu">কলামের ক্রম আইডি, সদস্যের নাম, পিতার নাম, মোবাইল নাম্বার। আইডি যেমন AT-০০১। আইডি ফাঁকা থাকলে নতুন কোড বসবে।</p>
+  <pre id="guestCsvResult" role="status" style="white-space:pre-wrap"></pre>
  </div>
  <div class="card"><h2>অতিথি সদস্য তালিকা <span id="guestCount" class="mu"></span></h2>
   <div class="profile-search">
@@ -542,7 +559,8 @@ dialog::backdrop{background:#0009}
 
 <section class="pg" id="due"><div class="card"><h2>বাকি তালিকা</h2>
  <label class="un">বছর<input id="dy" type="number" min="1000" max="9999"></label>
- <p class="mu">নির্বাচিত বছর পর্যন্ত সক্রিয় সদস্যদের বাকি। জমা ও অতিরিক্ত টাকা রসিদে লেখা বছরেই ধরা হয়।</p>
+ <p class="mu">নির্বাচিত বছর পর্যন্ত সদস্যদের চাঁদা ও অতিথি সদস্যদের প্রতিশ্রুতির বাকি। জমা রসিদে লেখা বছরেই ধরা হয়।</p>
+ <p id="dueGuestLoading" class="mu" role="status" hidden>অতিথি সদস্যের প্রতিশ্রুতির হিসাব পড়া হচ্ছে…</p>
  <label class="fl" for="dvil"><span>গ্রাম বা মহল্লা বাছুন</span><select id="dvil" style="margin-bottom:8px"></select></label><div><button class="ed" id="dsee">👁 দেখুন</button> <button class="b sup" id="duc">বাকির তালিকা ডাউনলোড</button></div><div class="wrap" id="dtw" style="display:none;margin-top:10px"><table id="dut"></table></div></div></section>
 
 <section class="pg" id="fin">
@@ -1074,10 +1092,10 @@ function clearPrivateUi(){
  for(const id of ["mq","hq","kid","ksearch","kam","pw","lem","guestSearch"])$(id).value="";
  for(const id of ["mv","kmem","kvil","dvil","feeMember","tCollection","kIncome","vlist","vlist2","plotList",
   "rt","mtb","ft","mt","ct","yt","kt2","hqt","hqc","hdet","rcard","dut","vtb","ctb","dtb",
-  "plotsTable","plotStats","plotMap","plotWarn","noticeAdminTable","donHistTable","donHistSummary",
+  "plotsTable","plotStats","plotMap","plotWarn","noticeAdminTable","dpub","donHistTable","donHistSummary",
   "pc","pl","mc","dsum","donorCsvResult","committeeCsvResult","memberCsvResult","auditReport","auditLogsView","feeAdjustPreview","restoreState","restoreHint","backupCheckResult",
   "modf","modt","lbc","kReview","who","toast","ovt","guestTable","guestCount","guestAccountName","guestAccountInfo",
-  "guestAccountTotal","guestYearly","guestPledgeList","guestReceipts","guestPledgeStatus","guestSaveStatus"
+  "guestAccountTotal","guestYearly","guestPledgeList","guestReceipts","guestPledgeStatus","guestSaveStatus","guestCsvResult"
  ])$(id)?.replaceChildren();
  for(const id of ["hdet","rcard","dtw","ovl","toast"])$(id).style.display="none";
  if($("lb").open)$("lb").close();
@@ -1181,8 +1199,8 @@ function membersForType(type){return type===GUEST_MEMBER_TYPE?guestMembers:membe
 const settingsEdits=new Map();
 const settingsFields={sn:"name",st:"total",ss:"reserved",so:"opening",sfont:"font"};
 const pub=[["search","খুঁজুন"],["dash","ড্যাশবোর্ড"],["com","কমিটি"],["don","দাতা"],["cardscan","হিসাব দেখুন"],["login","অ্যাডমিন লগইন"]];
-const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["guests",GUEST_MEMBER_TYPE],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
-const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["guests",GUEST_MEMBER_TYPE],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
+const adm=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["guests","👤 "+GUEST_MEMBER_TYPE],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
+const supNav=[["search","🏠 হোম"],["dash","📊 ড্যাশবোর্ড"],["plots","🪦 প্লট"],["notice","📢 নোটিশ"],["pend","✅ অনুমোদন"],["reg","⚰️ দাফন রেজিস্টার"],["mem","👥 সদস্য"],["guests","👤 "+GUEST_MEMBER_TYPE],["coll","💰 কালেকশন"],["hist","📜 হিস্ট্রি"],["due","⏰ বাকি তালিকা"],["fin","💰 আয়-ব্যয়"],["rep","📑 রিপোর্ট"],["com","🤝 ম্যানেজিং কমিটি"],["don","🎁 দাতা সদস্য"],["setup","⚙️ সেটআপ"],["out","🚪 লগআউট"]];
 function nav(){
  const list=admin?(me?.role==="super"?supNav:adm):pub;
  $("nav").innerHTML=list.filter(([key])=>key!=="login").map(([key,label])=>{
@@ -1232,9 +1250,9 @@ function show(k,remember=true){if(!$(k)?.classList.contains("pg")||!admin&&!pub.
  if(changed&&$("qrScan").open)$("qrScan").close();
  if(k==="setb"&&me?.role==="super")void showPrivacyStatus().catch(()=>{});
  document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.id==k));
- if(admin&&k==="guests"){
+ if(admin&&(k==="guests"||k==="due")){
   if(!guestPledgesLoaded)staffRefresh.add("guestPledges");
-  drawGuests();
+  if(k==="guests")drawGuests();else drawDue();
  }
  $("committeePrivacyMessage").hidden=admin||k!=="com"||!lastPublicView?.committeePending;
  if(!admin&&(k==="com"||k==="don"||k==="dash")){
@@ -1846,7 +1864,8 @@ async function readAdminView(client,actor,groups){
  const result=currentAdminView();
  const names={graves:"graves",plots:"plots",committee:"committee",donors:"donors",notices:"notices",
   members:"members",guestMembers:"guestMembers",guestPledges:"guestPledges",trans:"transactions",villages:"villages",colls:"collections"};
- const changed=groups||new Set([...Object.keys(names).filter(group=>group!=="guestPledges"||$("guests").classList.contains("on")),"settings","pending"]);
+ const needGuestPledges=$("guests").classList.contains("on")||$("due").classList.contains("on");
+ const changed=groups||new Set([...Object.keys(names).filter(group=>group!=="guestPledges"||needGuestPledges),"settings","pending"]);
  const failures=new Set(privateFailures);
  await Promise.all([...changed].map(async group=>{
   if(group==="settings"){
@@ -3014,7 +3033,7 @@ const staffMenuGroups={
  plots:["plots","graves","members"],notice:["notices"],reg:["graves","plots","pending"],
  mem:["members","villages","colls","pending"],guests:["guestMembers","guestPledges","villages","colls","pending"],
  coll:["members","guestMembers","villages","colls","trans","pending"],
- hist:["members","guestMembers","colls"],due:["members","villages","colls"],fin:["trans","colls","pending"],
+ hist:["members","guestMembers","colls"],due:["members","guestMembers","guestPledges","villages","colls"],fin:["trans","colls","pending"],
  rep:["members","guestMembers","villages","colls","trans","committee"],com:["committee"],don:["donors","colls"],
  setup:["members","colls","trans","villages","plots","graves","committee"],setv:["members","villages"],
  setc:["committee","pending"],setd:["donors","pending"],pend:["pending","members","guestMembers","graves","plots","colls","trans"]
@@ -5010,26 +5029,38 @@ bindProfileSearch("hq","hqt",histSearch);
 
 function dueList(year){
  const village=$("dvil").value.trim(),payments=indexDuesPayments();
- return members.filter(m=>m.active!==false&&matchesVillageCode(m,village)).map(m=>{
+ const included=member=>member.active!==false&&matchesVillageCode(member,village);
+ const rows=members.filter(included).map(m=>{
   const {due,paid,balance,credit}=memberDues(m,year,payments.get(m.id)||new Map());
   return {member:m,due,paid,balance,credit};
- }).filter(row=>row.balance>0);
+ });
+ if(guestPledgesLoaded){
+  const accounts=guestActivities();
+  for(const member of guestMembers.filter(included)){
+   rows.push({member,guest:true,...guestTotals(accounts.get(member.id),year)});
+  }
+ }
+ return rows.filter(row=>row.balance>0);
 }
 const selectedDueYear=()=>feeYear($("dy").value)||currentFeeYear();
-const dueColumns=["আইডি","নাম","মোবাইল","ধার্য","জমা","বাকি","অতিরিক্ত জমা"];
+const dueColumns=["আইডি","নাম","মোবাইল","ধার্য/প্রতিশ্রুতি","জমা","বাকি","অতিরিক্ত জমা"];
+const dueExportColumns=[...dueColumns.slice(0,2),"পিতা/স্বামীর নাম",...dueColumns.slice(2)];
 function drawDue(){
  const rows=dueList(selectedDueYear());
+ $("dueGuestLoading").hidden=guestPledgesLoaded;
+ $("duc").disabled=!guestPledgesLoaded;
  const header="<tr>"+dueColumns.map(label=>`<th>${label}</th>`).join("")+"</tr>";
- $("dut").innerHTML=header+(pageRows("dut",rows,drawDue).map(({member,due,paid,balance,credit})=>
-  `<tr><td>${esc(midOf(member))}</td><td>${esc(member.name)}</td><td>${esc(member.mobile)}</td><td>${duesMoney(due)}</td><td>${duesMoney(paid)}</td><td class="exp"><b>${duesMoney(balance)}</b></td><td>${duesMoney(credit)}</td></tr>`
- ).join("")||'<tr><td colspan="7" class="mu">বাকি নেই</td></tr>');
+ $("dut").innerHTML=header+(pageRows("dut",rows,drawDue).map(({member,guest,due,paid,balance,credit})=>
+  `<tr><td>${esc(midOf(member))}</td><td>${esc(member.name)}${guest?' <small class="mu">(অতিথি সদস্য)</small>':""}</td><td>${esc(member.mobile)}</td><td>${duesMoney(due)}</td><td>${duesMoney(paid)}</td><td class="exp"><b>${duesMoney(balance)}</b></td><td>${duesMoney(credit)}</td></tr>`
+ ).join("")||(guestPledgesLoaded?'<tr><td colspan="7" class="mu">বাকি নেই</td></tr>':""));
 }
 $("dy").oninput=()=>{pst.dut=1;drawDue()};
 $("duc").onclick=()=>{
  if(me?.role!=="super"){toast("CSV Export শুধু Super Admin করতে পারবেন","err");return}
+ if(!guestPledgesLoaded)return;
  const year=selectedDueYear();
- const rows=dueList(year).map(({member,due,paid,balance,credit})=>[midOf(member),member.name,member.mobile,due/100,paid/100,balance/100,credit/100]);
- downloadReportCsv("baki-"+year+".csv","বাকি তালিকা",[dueColumns,...rows],
+ const rows=dueList(year).map(({member,due,paid,balance,credit})=>[midOf(member),member.name,member.father||"",member.mobile,due/100,paid/100,balance/100,credit/100]);
+ downloadReportCsv("baki-"+year+".csv","বাকি তালিকা",[dueExportColumns,...rows],
   `${bnY(year)} সাল পর্যন্ত · ${reportVillage($("dvil").value.trim())} · মোট ${bn(rows.length)} জন`);
 };
 /* ===== রসিদ দেখা, সদস্য-কমিটি-দাতার ছবি, গ্রাম ফিল্টার ===== */
@@ -5493,11 +5524,17 @@ function personNameCell(col,row,name=esc(row.name),status="নিষ্ক্র
 }
 function drawDonors(){
  const d=dSorted();
- const land=d.filter(x=>x.kind=="জমি").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
- const money=d.filter(x=>x.kind=="টাকা").reduce((a,x)=>a+(parseFloat(eng(x.value).replace(/,/g,""))||0),0);
+ const land=d.filter(x=>x.kind==="জমি").reduce((a,x)=>a+donorAmount(x),0);
+ const money=d.filter(x=>x.kind==="টাকা").reduce((a,x)=>a+donorAmount(x),0);
  $("dcount").textContent=`(${bn(d.length)} জন · নথিভুক্ত জমি ${bn(land)} শতক · অর্থ ${tk(money)})`;
- $("dpub").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-sequence">ক্রমিক</th><th class="person-name">নাম</th><th>পিতা/স্বামী</th><th>ঠিকানা</th>'+(admin?"<th>মোবাইল</th>":"")+"<th>ধরন</th><th>পরিমাণ</th></tr>"+
-  (pageRows("dpub",d,drawDonors).map((x,i)=>`<tr>${personPhotoCell(x)}<td class="person-sequence">${bn((pst.dpub-1)*PSZ+i+1)}</td>${personNameCell("donors",x)}<td>${esc(x.father)}</td><td>${esc(x.address)}</td>${admin?`<td>${esc(x.mobile)}</td>`:""}<td>${esc(x.kind)}</td><td>${amt(x)}</td></tr>`).join("")||`<tr><td colspan="${admin?8:7}" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>`);
+ const rows=pageRows("dpub",d,drawDonors).map(row=>`<tr>${personPhotoCell(row)}<td>
+  <div class="person-cell donor-name"><span>${esc(row.name)}</span>${recordEditSign("donors",row)}${recordDeleteSign("donors",row)}</div>
+  ${row.father?`<p class="donor-detail">পিতা/স্বামী · ${esc(row.father)}</p>`:""}
+  ${row.address?`<p class="donor-detail">ঠিকানা · ${esc(row.address)}</p>`:""}
+  ${admin&&row.mobile?`<p class="donor-detail admin-only">মোবাইল · ${esc(row.mobile)}</p>`:""}
+  </td><td class="donor-gift"><span class="donor-kind">${esc(row.kind)}</span><b>${amt(row)}</b></td></tr>`).join("");
+ $("dpub").innerHTML='<colgroup><col class="donor-photo-col"><col><col class="donor-amount-col"></colgroup><thead><tr><th scope="col" class="person-photo-column">ছবি</th><th scope="col">দাতার তথ্য</th><th scope="col" class="donor-gift">দান</th></tr></thead><tbody>'+
+  (rows||'<tr><td colspan="3" class="mu">এখনো কোনো দাতা যোগ করা হয়নি।</td></tr>')+"</tbody>";
  drawDonorHistory();
 }
 function drawDonorHistory(){
@@ -6121,21 +6158,111 @@ async function requireGuestRecord(tx,client,id){
  if(!guest||guest.active===false)throw new Error("সক্রিয় অতিথি সদস্যকে পাওয়া যায়নি");
  return guest;
 }
-async function reserveGuestCode(tx,client,mid,id){
+async function reserveGuestCode(tx,client,mid,id,skipUsed=false){
  const ref=doc(client,"guestCodes",mid),used=(await tx.get(ref)).data();
- if(used&&used.guestId!==id)throw new Error("অতিথি সদস্যের কোড "+mid+" আগে থেকেই বরাদ্দ আছে");
+ if(used&&used.guestId!==id){
+  if(skipUsed)return false;
+  throw new Error("অতিথি সদস্যের কোড "+mid+" আগে থেকেই বরাদ্দ আছে");
+ }
  if(!used)tx.set(ref,{guestId:id});
+ return true;
 }
-async function allocateGuestCode(tx,client,id){
+async function allocateGuestCode(tx,client,id,requestedSerial=0){
  const ref=doc(client,"counters",GUEST_SERIAL_COUNTER),before=(await tx.get(ref)).data();
  const latest=before?null:await getDocsFromServer(query(collection(client,"guestMembers"),orderBy("serial","desc"),limit(1)));
- const serial=Math.max(Number(before?.n)||0,Number(latest?.docs[0]?.data().serial)||0)+1;
+ const floor=Math.max(Number(before?.n)||0,Number(latest?.docs[0]?.data().serial)||0);
+ const serial=requestedSerial||floor+1;
  if(!Number.isSafeInteger(serial))throw new Error("অতিথি সদস্যের কোড কাউন্টার যাচাই করুন");
  const mid=guestCode(serial);
- await reserveGuestCode(tx,client,mid,id);
- tx.set(ref,{n:serial,kind:GUEST_SERIAL_COUNTER,updatedAt:Math.max(Date.now(),Number(before?.updatedAt)||0)});
+ if(!await reserveGuestCode(tx,client,mid,id,!!requestedSerial))return null;
+ if(!before||serial>floor)tx.set(ref,{n:Math.max(floor,serial),kind:GUEST_SERIAL_COUNTER,updatedAt:Math.max(Date.now(),Number(before?.updatedAt)||0)});
  return {serial,mid,active:true};
 }
+function createGuestProfile(client,data,epoch,requestedSerial=0,imported=false){
+ return runTransaction(client,async tx=>{
+  if(imported&&(await tx.get(doc(client,"guestMembers",data.id))).exists())return false;
+  const code=await allocateGuestCode(tx,client,data.id,requestedSerial);
+  if(epoch!==sessionVersion)nope();
+  if(!code)return false;
+  storeRecord(tx,"guestMembers",{...data,...code});
+  tx.set(doc(collection(client,"auditLogs")),auditRecord(imported?"csv_import":"put","guestMembers",data.id));
+  return true;
+ });
+}
+const guestCsvColumns=["আইডি","সদস্যের নাম","পিতার নাম","মোবাইল নাম্বার"];
+function guestCsvSerial(value){
+ const raw=eng(value).toUpperCase();
+ if(!raw)return 0;
+ const match=/^(?:AT-)?(\d+)$/.exec(raw),serial=Number(match?.[1]);
+ if(!Number.isSafeInteger(serial)||serial<1)throw new Error("অতিথি সদস্যের আইডি যেমন AT-001 লিখুন");
+ return serial;
+}
+function inspectGuestCsv(text){
+ const rows=readImportCsv(text),items=new Map(),errors=[];
+ const headers=[/^(?:আইডি|সদস্যের আইডি|id)$/i,/^(?:সদস্যের নাম|নাম|name)$/i,
+  /^(?:পিতার নাম|পিতা\/স্বামীর নাম|father)$/i,/^(?:মোবাইল নাম্বার|মোবাইল নম্বর|মোবাইল|mobile)$/i];
+ const first=rows[0]?.fields.map(normalizedImportText);
+ if(first&&headers[0].test(first[0])){
+  if(first.length!==4||headers.some((pattern,index)=>!pattern.test(first[index])))throw new Error("CSV কলামের ক্রম নমুনার সঙ্গে মিলিয়ে নিন");
+  rows.shift();
+ }
+ let duplicates=0;
+ for(const {fields,line} of rows){
+  try{
+   if(fields.length!==4)throw new Error("কলামের সংখ্যা নমুনার সঙ্গে মেলেনি");
+   const serial=guestCsvSerial(fields[0]);
+   const data={name:normalizedImportText(fields[1]),father:normalizedImportText(fields[2]),mobile:readOptionalMobile(fields[3]),createdAt:Date.now()};
+   validateGuestProfile(data);
+   const identity=JSON.stringify([data.name,data.father,data.mobile]),key=serial?guestCode(serial):identity;
+   const existing=items.get(key);
+   if(existing){
+    if(existing.identity!==identity)throw new Error("একই আইডির জন্য আলাদা তথ্য আছে");
+    duplicates++;
+   }else items.set(key,{data,serial,identity,key});
+  }catch(error){errors.push("সারি "+bn(line)+" — "+errMsg(error))}
+ }
+ return {items:[...items.values()].sort((a,b)=>Number(!a.serial)-Number(!b.serial)),errors,duplicates};
+}
+$("guestCsvSample").onclick=()=>{
+ if(me?.role!=="super")return;
+ dl("atithi-sodosso-namuna.csv",csvText([guestCsvColumns,
+  ["AT-001","মোঃ রফিকুল ইসলাম","মোঃ আব্দুল করিম","01700000004"],
+  ["","সালমা বেগম","","01800000005"]]),"text/csv;charset=utf-8");
+};
+$("guestCsv").onchange=async event=>{
+ const input=event.target,file=input.files[0],epoch=sessionVersion,client=db;
+ input.value="";
+ if(!file)return;
+ const report=$("guestCsvResult");
+ report.textContent="";
+ let saved=0,duplicates=0;
+ try{
+  requireSuper();
+  const result=inspectGuestCsv(await file.text());
+  if(epoch!==sessionVersion)nope();
+  if(result.errors.length){
+   report.textContent=result.errors.join("\n");
+   toast("CSV-তে ভুল আছে। সংশ্লিষ্ট সারিগুলো যাচাই করুন","err");return;
+  }
+  if(!result.items.length){report.textContent="CSV-তে যোগ করার মতো তথ্য নেই।";return}
+  duplicates=result.duplicates;
+  await W(async()=>{
+   for(const row of result.items){
+    if(epoch!==sessionVersion)nope();
+    const id="guest-"+(await digest("guest-csv|"+row.key)).slice(0,20);
+    if(await createGuestProfile(client,{...row.data,id},epoch,row.serial,true))saved++;
+    else duplicates++;
+   }
+  },{label:"অতিথি সদস্য আমদানি হচ্ছে…",ok:"অতিথি সদস্যের CSV সংরক্ষণ সম্পন্ন",fail:"অতিথি সদস্য আমদানি থেমেছে"});
+  if(epoch!==sessionVersion)return;
+  report.textContent=bn(saved)+"টি যোগ হয়েছে · "+bn(duplicates)+"টি আগে থেকেই ছিল বা পুনরাবৃত্ত।";
+  await load();
+ }catch(error){
+  if(epoch!==sessionVersion||error.cancel)return;
+  report.textContent=(saved?bn(saved)+"টি রেকর্ড ইতিমধ্যে সংরক্ষিত।\n":"")+errMsg(error);
+  if(!error.shown)toast(errMsg(error),"err");
+ }
+};
 function createGuestAccount(){return {years:new Map(),pledges:[],receipts:[]}}
 function guestActivities(){
  const accounts=new Map();
@@ -6166,8 +6293,16 @@ function guestActivities(){
  return accounts;
 }
 const guestYearBalance=row=>Math.max(row.pledged-row.paid,0);
-function guestBalance(account){
- return account?[...account.years.values()].reduce((total,row)=>total+guestYearBalance(row),0):0;
+function guestTotals(account,through=9999){
+ const total={due:0,paid:0,balance:0,credit:0};
+ for(const row of account?.years.values()||[]){
+  if(row.year>through)continue;
+  total.due+=row.pledged;
+  total.paid+=row.paid;
+  total.balance+=guestYearBalance(row);
+  total.credit+=Math.max(row.paid-row.pledged,0);
+ }
+ return total;
 }
 function drawGuests(){
  if(!admin)return;
@@ -6176,13 +6311,17 @@ function drawGuests(){
  $("guestCount").textContent="("+bn(rows.length)+" জন)";
  $("guestTable").innerHTML='<tr><th class="person-photo-column">ছবি</th><th class="person-name">নাম ও কোড</th><th>প্রতিশ্রুতির বাকি</th></tr>'+
   (pageRows("guestTable",rows,drawGuests).map(member=>{
-   const mark=memberSearchMarker(member,words),balance=guestPledgesLoaded?duesMoney(guestBalance(accounts.get(member.id))):"…";
+   const mark=memberSearchMarker(member,words),balance=guestPledgesLoaded?duesMoney(guestTotals(accounts.get(member.id)).balance):"…";
    return `<tr data-guest-row="${esc(member.id)}">${personPhotoCell(member)}<td class="person-name">${mark(member.name)}
     <div class="guest-profile-meta"><small class="guest-code">${mark(midOf(member))}</small>${recordEditSign("guestMembers",member)}</div></td>
-    <td><span class="guest-balance">${balance}</span><button class="ed" type="button" data-guest-account="${esc(member.id)}">হিসাব</button></td></tr>`;
+    <td><span class="guest-balance">${balance}</span><div class="guest-account-actions">
+     <button class="ed" type="button" data-guest-account="${esc(member.id)}">হিসাব</button>
+     ${member.active===false?"":`<button class="ed" type="button" data-guest-pledge="${esc(member.id)}">প্রতিশ্রুতি</button>`}
+    </div></td></tr>`;
   }).join("")||'<tr><td colspan="3" class="mu">কোনো অতিথি সদস্য পাওয়া যায়নি।</td></tr>');
  drawProfileSuggestions("guestSearch",rows,member=>openGuestAccount(member.id));
  document.querySelectorAll("[data-guest-account]").forEach(button=>button.onclick=()=>openGuestAccount(button.dataset.guestAccount));
+ document.querySelectorAll("[data-guest-pledge]").forEach(button=>button.onclick=()=>openGuestAccount(button.dataset.guestPledge,true));
  const member=guestMembers.find(row=>row.id===viewedGuest);
  $("guestAccount").hidden=!member;
  if(member)drawGuestAccount(member,accounts.get(member.id)||createGuestAccount());
@@ -6191,7 +6330,7 @@ function drawGuestAccount(member,account){
  $("guestAccountName").textContent=member.name+" · "+midOf(member);
  $("guestAccountInfo").textContent=[member.father?"পিতা · "+member.father:"",member.village,member.mobile].filter(Boolean).join(" · ");
  $("guestCollect").hidden=$("guestPledgeForm").hidden=member.active===false;
- $("guestAccountTotal").textContent=guestPledgesLoaded?"মোট প্রতিশ্রুতির বাকি "+duesMoney(guestBalance(account)):
+ $("guestAccountTotal").textContent=guestPledgesLoaded?"মোট প্রতিশ্রুতির বাকি "+duesMoney(guestTotals(account).balance):
   "প্রতিশ্রুতির হিসাব পড়া হচ্ছে…";
  const years=[...account.years.values()].sort((a,b)=>b.year-a.year);
  $("guestYearly").innerHTML=guestPledgesLoaded&&years.length?`<table><thead><tr><th>বছর</th><th>প্রতিশ্রুতি</th><th>দান জমা</th><th>বাকি</th></tr></thead><tbody>${years.map(row=>
@@ -6205,7 +6344,7 @@ function drawGuestAccount(member,account){
   guestPledgesLoaded?'<p class="mu">কোনো প্রতিশ্রুতি যোগ হয়নি।</p>':"";
  $("guestReceipts").innerHTML=receiptTable([...account.receipts].sort(byRecent));
 }
-function openGuestAccount(id){
+function openGuestAccount(id,pledge=false){
  if(!admin||!guestMembers.some(member=>member.id===id))return;
  if(viewedGuest!==id){
   $("guestPledgeForm").reset();
@@ -6215,8 +6354,8 @@ function openGuestAccount(id){
  }
  viewedGuest=id;
  if($("guests").classList.contains("on"))drawGuests();else show("guests");
- const account=$("guestAccount");
- account.focus({preventScroll:true});account.scrollIntoView({behavior:"smooth"});
+ const target=pledge&&!$("guestPledgeForm").hidden?$("guestPledgeAmount"):$("guestAccount");
+ target.focus({preventScroll:true});target.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function setGuestForm(open){
  $("guestForm").hidden=!open;
@@ -6244,16 +6383,11 @@ $("guestForm").onsubmit=async event=>{
   const village=villages.find(row=>row.code===$("guestVillage").value),photo=photoValue("guestPhoto",320);
   const data={id:"guest-"+doc(collection(client,"guestMembers")).id,name:$("guestName").value.trim(),father:$("guestFather").value.trim(),
    village:village?.name||"",villageCode:village?.code||"",mobile:readOptionalMobile($("guestMobile").value),
-   nid:readOptionalNid($("guestNid").value),joinDate:$("guestJoined").value,bloodGroup:readBloodGroup($("guestBlood").value),
+   nid:readOptionalNid($("guestNid").value),bloodGroup:readBloodGroup($("guestBlood").value),
    createdAt:Date.now(),...(photo?{photo}:{})};
   validateGuestProfile(data);
   if(actor.role==="super"){
-   await W(()=>runTransaction(client,async tx=>{
-    const code=await allocateGuestCode(tx,client,data.id);
-    if(epoch!==sessionVersion)nope();
-    storeRecord(tx,"guestMembers",{...data,...code});
-    tx.set(doc(collection(client,"auditLogs")),auditRecord("put","guestMembers",data.id));
-   }),{label:"অতিথি সদস্য সংরক্ষণ হচ্ছে…"});
+   await W(()=>createGuestProfile(client,data,epoch),{label:"অতিথি সদস্য সংরক্ষণ হচ্ছে…"});
   }else await DB.queue("guestMembers",data,"");
   if(epoch!==sessionVersion)return;
   form.reset();setGuestForm(false);
