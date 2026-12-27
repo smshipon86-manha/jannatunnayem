@@ -2158,15 +2158,17 @@ const countedTransaction=t=>t.status!=="void"&&(t.type!=="income"||!t.collection
 function financialLedger(){
  const rows=[];
  for(const t of trans.filter(countedTransaction)){
-  rows.push({date:t.date,type:t.type,category:t.category||"অন্যান্য",amount:poisha(t.amount)??0});
+  rows.push({date:t.date,type:t.type,category:t.category||"অন্যান্য",amount:poisha(t.amount)??0,
+   receipt:t.receipt,note:t.note});
  }
  for(const c of colls.filter(countedCollection)){
-  rows.push({date:c.date,type:"income",category:c.purpose||"কালেকশন",amount:poisha(c.amount)??0});
+  rows.push({date:c.date,type:"income",category:c.purpose||"কালেকশন",amount:poisha(c.amount)??0,
+   receipt:c.receipt,source:"কালেকশন",payerName:c.payerName,note:c.note});
  }
  return rows;
 }
 function annualFinance(ledger,selectedYear=0){
- const totals=new Map();
+ const totals=new Map(),selectedRows=[];
  const emptyYear=()=>({income:0,expense:0,count:0});
  if(selectedYear)totals.set(selectedYear,emptyYear());
  let excluded=0;
@@ -2177,6 +2179,7 @@ function annualFinance(ledger,selectedYear=0){
   const sum=totals.get(year);
   sum[row.type]+=row.amount;
   sum.count++;
+  if(selectedYear&&year===selectedYear)selectedRows.push(row);
  }
  const opening=Number(cfg.opening)||0;
  let balance=Math.sign(opening)*(poisha(Math.abs(opening))??0);
@@ -2186,7 +2189,7 @@ function annualFinance(ledger,selectedYear=0){
   balance+=sum.income-sum.expense;
   years.push({year,opening:start,closing:balance,...sum});
  }
- return {years,excluded};
+ return {years,excluded,selectedRows};
 }
 const annualExcludedText=count=>`${bn(count)}টি লেনদেনের তারিখ বা ধরন যাচাই দরকার। সেগুলো বার্ষিক হিসাবে ধরা হয়নি।`;
 function drawAnnualFinance(ledger){
@@ -2383,8 +2386,8 @@ function zipStore(files){
  for(const p of [...parts,...central,end]){out.set(p,at);at+=p.length}
  return out;
 }
-function buildReportXlsx(heading,rows,watermark,signatures=[]){
- const enc=new TextEncoder(),columns=Math.max(1,signatures.length,...rows.map(r=>r.length));
+function reportSheetXml({heading,rows,watermark,signatures=[],total}){
+ const columns=rows.reduce((count,row)=>Math.max(count,row.length),Math.max(total?2:1,signatures.length));
  const widths=Array.from({length:columns},()=>8);
  rows.forEach(row=>row.forEach((v,i)=>{const len=[...String(v??"")].length;widths[i]=Math.min(46,Math.max(widths[i],len*1.25+2))}));
  const cell=(ref,value,style)=>{
@@ -2402,9 +2405,17 @@ function buildReportXlsx(heading,rows,watermark,signatures=[]){
  rowNo++;body+=`<row r="${rowNo}"/>`;
  rows.forEach((row,index)=>{
   rowNo++;
-  const style=index===0?3:4;
-  body+=`<row r="${rowNo}">${Array.from({length:columns},(_,i)=>cell(xlCol(i)+rowNo,row[i],style)).join("")}</row>`;
+  body+=`<row r="${rowNo}">${Array.from({length:columns},(_,i)=>{
+   const style=index===0?3:total&&i===columns-1?5:4;
+   return cell(xlCol(i)+rowNo,row[i],style);
+  }).join("")}</row>`;
  });
+ if(total){
+  rowNo++;
+  const label="A"+rowNo,amount=xlCol(columns-1)+rowNo;
+  body+=`<row r="${rowNo}">${cell(label,total.label,3)}${cell(amount,total.amount,6)}</row>`;
+  if(columns>2)merges.push(`<mergeCell ref="${label}:${xlCol(columns-2)}${rowNo}"/>`);
+ }
  if(signatures.length){
   body+=`<row r="${++rowNo}" ht="36" customHeight="1"/>`;
   for(const labels of [signatures.map(()=>"________________"),signatures]){
@@ -2419,34 +2430,56 @@ function buildReportXlsx(heading,rows,watermark,signatures=[]){
   }
  }
  const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w.toFixed(1)}" customWidth="1"/>`).join("");
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${xlCol(columns-1)}${rowNo}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>`:""}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="${signatures.length?1:0}"/>${watermark?'<picture r:id="rId1"/>':""}</worksheet>`;
+ const headerRow=heading.length+2;
+ const view=total?`<sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${headerRow+1}" sqref="A${headerRow+1}"/></sheetView>`:'<sheetView workbookViewId="0"/>';
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${xlCol(columns-1)}${rowNo}"/><sheetViews>${view}</sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>`:""}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="${signatures.length?1:0}"/>${watermark?'<picture r:id="rId1"/>':""}</worksheet>`;
+}
+function buildReportXlsx(sheets){
+ const enc=new TextEncoder();
+ const xmlFile=(name,xml)=>({name,data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+xml)});
+ const sheetOverrides=sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("");
+ const workbookSheets=sheets.map(({name},i)=>`<sheet name="${xmlText(name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("");
+ const workbookLinks=sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("");
  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF8AA394"/></left><right style="thin"><color rgb="FF8AA394"/></right><top style="thin"><color rgb="FF8AA394"/></top><bottom style="thin"><color rgb="FF8AA394"/></bottom><diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FF0B5D2A"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0B5D2A"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF8AA394"/></left><right style="thin"><color rgb="FF8AA394"/></right><top style="thin"><color rgb="FF8AA394"/></top><bottom style="thin"><color rgb="FF8AA394"/></bottom><diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FF0B5D2A"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf><xf numFmtId="4" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
  const files=[
-  {name:"[Content_Types].xml",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${watermark?'<Default Extension="png" ContentType="image/png"/>':""}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`)},
-  {name:"_rels/.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)},
-  {name:"xl/workbook.xml",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>`)},
-  {name:"xl/_rels/workbook.xml.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)},
-  {name:"xl/styles.xml",data:enc.encode(styles)},
-  {name:"xl/worksheets/sheet1.xml",data:enc.encode(sheet)}
+  xmlFile("[Content_Types].xml",`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+${sheets.some(sheet=>sheet.watermark)?'<Default Extension="png" ContentType="image/png"/>':""}
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+${sheetOverrides}
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`),
+  xmlFile("_rels/.rels",'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+  xmlFile("xl/workbook.xml",`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${workbookSheets}</sheets></workbook>`),
+  xmlFile("xl/_rels/workbook.xml.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${workbookLinks}
+<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`),
+  {name:"xl/styles.xml",data:enc.encode(styles)}
  ];
- if(watermark){
-  files.push({name:"xl/worksheets/_rels/sheet1.xml.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>`)});
-  files.push({name:"xl/media/image1.png",data:watermark});
+ for(const [index,sheet] of sheets.entries()){
+  const id=index+1;
+  files.push({name:`xl/worksheets/sheet${id}.xml`,data:enc.encode(reportSheetXml(sheet))});
+  if(sheet.watermark){
+   files.push(xmlFile(`xl/worksheets/_rels/sheet${id}.xml.rels`,`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${id}.png"/></Relationships>`),
+    {name:`xl/media/image${id}.png`,data:sheet.watermark});
+  }
  }
  return zipStore(files);
 }
-async function downloadReportXlsx(filename,title,rows,details="",signatures=[]){
+function downloadReportWorkbook(filename,reports){
  const address=$("sub").textContent.split("·")[0].trim();
- const heading=[$("siteName").textContent.trim(),address,title,details].filter(Boolean);
- const bytes=buildReportXlsx(heading,rows,null,signatures);
+ const siteName=$("siteName").textContent.trim();
+ const bytes=buildReportXlsx(reports.map(report=>({
+  ...report,heading:[siteName,address,report.title,report.details].filter(Boolean)
+ })));
  dl(filename,bytes,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+async function downloadReportXlsx(filename,title,rows,details=""){
+ downloadReportWorkbook(filename,[{name:"Report",title,rows,details}]);
 }
 function downloadReportCsv(filename,title,rows,details=""){
  void downloadReportXlsx(filename.replace(/\.csv$/i,".xlsx"),title,rows,details);return;
@@ -2461,6 +2494,36 @@ function reportVillage(code){
  const village=villages.find(row=>row.code===code);
  return village?`গ্রাম/মহল্লা — ${village.name} (কোড-${village.code})`:`গ্রাম/মহল্লা কোড-${code}`;
 }
+function annualReportSheets(ledger,year){
+ const {years,excluded,selectedRows}=annualFinance(ledger,year);
+ const {opening,income,expense,closing}=years.find(row=>row.year===year);
+ const period=`${bnY(year)} সাল · ১ জানুয়ারি–৩১ ডিসেম্বর`;
+ const incomeRows=[],expenseRows=[];
+ selectedRows.sort((a,b)=>a.date.localeCompare(b.date)||String(a.receipt??"").localeCompare(String(b.receipt??"")));
+ for(const row of selectedRows){
+  const receipt=shortReceipt(row.receipt),amount=row.amount/100;
+  if(row.type==="income"){
+   incomeRows.push([row.date,receipt,row.source||"স্বতন্ত্র আয়",row.category,row.payerName,row.note,amount]);
+  }else expenseRows.push([row.date,receipt,row.category,row.note,amount]);
+ }
+ return [{
+  name:"বার্ষিক সারাংশ",title:"বার্ষিক আয়–ব্যয় ও ব্যালেন্স",
+  details:excluded?`${period} · ${annualExcludedText(excluded)}`:period,
+  rows:[
+   ["বছর",`${bnY(year-1)} সালের শেষের জের (৳)`,"মোট আয় (৳)","মোট ব্যয় (৳)","বছরশেষের ব্যালেন্স (৳)"],
+   [year,opening/100,income/100,expense/100,closing/100]
+  ],
+  signatures:["সভাপতি","সাধারণ সম্পাদক","ক্যাশিয়ার"]
+ },{
+  name:"আয়ের বিস্তারিত",title:"বার্ষিক আয়ের বিস্তারিত",details:`${period} · ${bn(incomeRows.length)}টি রেকর্ড`,
+  rows:[["তারিখ","রসিদ নং","আয়ের উৎস","খাত","প্রদানকারী","বিবরণ","টাকা (৳)"],...incomeRows],
+  total:{label:"মোট আয় (৳)",amount:income/100}
+ },{
+  name:"ব্যয়ের বিস্তারিত",title:"বার্ষিক ব্যয়ের বিস্তারিত",details:`${period} · ${bn(expenseRows.length)}টি রেকর্ড`,
+  rows:[["তারিখ","রসিদ নং","ব্যয়ের খাত","বিবরণ","টাকা (৳)"],...expenseRows],
+  total:{label:"মোট ব্যয় (৳)",amount:expense/100}
+ }];
+}
 $("annualReportForm").onsubmit=async event=>{
  event.preventDefault();
  const epoch=sessionVersion;
@@ -2470,14 +2533,7 @@ $("annualReportForm").onsubmit=async event=>{
   if(!year)throw new Error("রিপোর্টের সাল চার অঙ্কে লিখুন, যেমন ২০২৬");
   await load();
   if(epoch!==sessionVersion)return;
-  const {years,excluded}=annualFinance(financialLedger(),year);
-  const {opening,income,expense,closing}=years.find(row=>row.year===year);
-  const period=`${bnY(year)} সাল · ১ জানুয়ারি–৩১ ডিসেম্বর`;
-  const details=excluded?`${period} · ${annualExcludedText(excluded)}`:period;
-  await downloadReportXlsx(`barshik-hisab-${year}.xlsx`,"বার্ষিক আয়–ব্যয় ও ব্যালেন্স",[
-   ["বছর",`${bnY(year-1)} সালের শেষের জের (৳)`,"মোট আয় (৳)","মোট ব্যয় (৳)","বছরশেষের ব্যালেন্স (৳)"],
-   [year,opening/100,income/100,expense/100,closing/100]
-  ],details,["সভাপতি","সাধারণ সম্পাদক","ক্যাশিয়ার"]);
+  downloadReportWorkbook(`barshik-hisab-${year}.xlsx`,annualReportSheets(financialLedger(),year));
  }catch(error){if(epoch===sessionVersion)toast(errMsg(error),"err")}
  finally{if(epoch===sessionVersion)release()}
 };
